@@ -45,6 +45,12 @@ const routes = [
         name: 'Test',
         component: () => import('@/views/Test.vue'),
         meta: { title: '测试页面' }
+      },
+      {
+        path: 'log',
+        name: 'Log',
+        component: () => import('@/views/Log.vue'),
+        meta: { title: '系统日志', icon: 'document' }
       }
     ]
   },

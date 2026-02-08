@@ -325,7 +325,10 @@ const handleLogin = async () => {
 /* ======================================== */
 /* 强制覆盖 Element Plus 默认样式 */
 /* ======================================== */
-:deep(.el-input__wrapper) {
+:deep(.el-input__wrapper),
+:deep(.el-input__wrapper.is-focus),
+:deep(.el-input__wrapper:hover) {
+  background-color: #334155 !important;
   background: #334155 !important;
   border: 1px solid rgba(255, 255, 255, 0.1) !important;
   border-radius: 12px !important;
@@ -337,14 +340,15 @@ const handleLogin = async () => {
 
 :deep(.el-input__wrapper:hover) {
   border-color: rgba(59, 130, 246, 0.5) !important;
+  background-color: #3d4f66 !important;
   background: #3d4f66 !important;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important;
 }
 
 :deep(.el-input__wrapper.is-focus) {
   border-color: #3b82f6 !important;
+  background-color: #475a70 !important;
   background: #475a70 !important;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), inset 0 1px 2px rgba(0, 0, 0, 0.1) !important;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2) !important;
 }
 
 :deep(.el-input__inner) {
@@ -363,11 +367,44 @@ const handleLogin = async () => {
 /* 输入框前缀图标 */
 :deep(.el-input__prefix) {
   margin-right: 12px !important;
+  background: transparent !important;
+}
+
+:deep(.el-input__prefix-inner) {
+  background: transparent !important;
+}
+
+:deep(.el-input__suffix) {
+  background: transparent !important;
+}
+
+:deep(.el-input__suffix-inner) {
+  background: transparent !important;
 }
 
 .input-prefix-icon {
   color: #94a3b8 !important;
   font-size: 18px !important;
+}
+
+/* 密码可见性切换图标 */
+:deep(.el-input__suffix) {
+  color: #94a3b8 !important;
+}
+
+/* 清除按钮 */
+:deep(.el-input__clear) {
+  color: #94a3b8 !important;
+  background: transparent !important;
+}
+
+:deep(.el-input__clear:hover) {
+  color: #3b82f6 !important;
+}
+
+/* 确保所有子元素都没有背景色 */
+:deep(.el-input__wrapper *) {
+  background-color: transparent !important;
 }
 
 /* 密码可见性切换图标 */

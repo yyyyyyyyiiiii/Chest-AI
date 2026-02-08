@@ -113,3 +113,13 @@ export const dictApi = {
     return api.get(`/dict/type/${typeCode}`)
   }
 }
+
+/**
+ * 日志 API
+ */
+export const logApi = {
+  // 获取日志列表
+  getList(params) {
+    return api.get('/log/list', { params })
+  }
+}
