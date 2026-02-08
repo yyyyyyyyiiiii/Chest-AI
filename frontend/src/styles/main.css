@@ -1,0 +1,226 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================
+   ChestAI - Dark Medical Tech Design System
+   ===================================================== */
+
+/* 基础样式 */
+@layer base {
+  * {
+    @apply border-white/10;
+  }
+
+  body {
+    @apply bg-slate-900 text-slate-50 font-sans antialiased;
+    background-image: 
+      radial-gradient(ellipse at top, rgba(59, 130, 246, 0.05) 0%, transparent 50%),
+      radial-gradient(ellipse at bottom right, rgba(16, 185, 129, 0.03) 0%, transparent 50%);
+    min-height: 100vh;
+  }
+
+  /* 自定义滚动条 */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-slate-800/50 rounded-full;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply bg-slate-600/50 rounded-full;
+    transition: background-color 0.2s;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-slate-500;
+  }
+}
+
+/* 组件样式 */
+@layer components {
+  /* 玻璃卡片效果 */
+  .glass-card {
+    @apply bg-slate-800/50 backdrop-blur-xl border border-white/10 rounded-2xl shadow-glass;
+  }
+
+  .glass-card-hover {
+    @apply glass-card transition-all duration-300;
+  }
+
+  .glass-card-hover:hover {
+    @apply bg-slate-800/70 border-white/20 shadow-glow;
+    transform: translateY(-2px);
+  }
+
+  /* 主按钮 */
+  .btn-primary {
+    @apply px-6 py-3 bg-electric-blue text-white font-medium rounded-xl;
+    @apply transition-all duration-300 shadow-glow;
+    @apply hover:bg-electric-blue-light hover:shadow-glow-lg;
+    @apply active:scale-95;
+  }
+
+  /* 次要按钮 */
+  .btn-secondary {
+    @apply px-6 py-3 bg-slate-700/50 text-slate-300 font-medium rounded-xl;
+    @apply border border-white/10 transition-all duration-300;
+    @apply hover:bg-slate-700 hover:text-white hover:border-white/20;
+    @apply active:scale-95;
+  }
+
+  /* 幽灵按钮 */
+  .btn-ghost {
+    @apply px-4 py-2 text-slate-400 font-medium rounded-lg;
+    @apply transition-all duration-200;
+    @apply hover:text-white hover:bg-white/5;
+  }
+
+  /* 输入框 */
+  .input-field {
+    @apply w-full px-4 py-3 bg-slate-800/50 border border-white/10 rounded-xl;
+    @apply text-slate-50 placeholder-slate-500;
+    @apply transition-all duration-200;
+    @apply focus:outline-none focus:border-electric-blue focus:ring-2 focus:ring-electric-blue/20;
+  }
+
+  /* 状态徽章 */
+  .badge {
+    @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-status-success/20 text-status-success;
+  }
+
+  .badge-warning {
+    @apply badge bg-status-warning/20 text-status-warning;
+  }
+
+  .badge-danger {
+    @apply badge bg-status-danger/20 text-status-danger;
+  }
+
+  .badge-info {
+    @apply badge bg-electric-blue/20 text-electric-blue;
+  }
+
+  /* 表格 */
+  .data-table {
+    @apply w-full;
+  }
+
+  .data-table thead {
+    @apply text-slate-400 text-sm uppercase tracking-wider;
+  }
+
+  .data-table th {
+    @apply px-6 py-4 text-left font-medium;
+  }
+
+  .data-table tbody tr {
+    @apply border-t border-white/5 transition-colors duration-200;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-white/5;
+  }
+
+  .data-table td {
+    @apply px-6 py-4;
+  }
+
+  /* 菜单项 */
+  .menu-item {
+    @apply flex items-center gap-3 px-4 py-3 rounded-xl text-slate-400;
+    @apply transition-all duration-200 cursor-pointer;
+  }
+
+  .menu-item:hover {
+    @apply bg-white/5 text-slate-200;
+  }
+
+  .menu-item.active {
+    @apply bg-electric-blue/20 text-electric-blue shadow-glow;
+  }
+
+  /* 上传区域 */
+  .upload-zone {
+    @apply border-2 border-dashed border-slate-600 rounded-2xl;
+    @apply transition-all duration-300 cursor-pointer;
+    @apply hover:border-electric-blue hover:bg-electric-blue/5;
+  }
+
+  .upload-zone.dragover {
+    @apply border-electric-blue bg-electric-blue/10 shadow-glow;
+  }
+
+  /* 检测框 */
+  .detection-box {
+    @apply absolute border-2 rounded-lg pointer-events-none;
+    @apply transition-all duration-200 shadow-lg;
+    background-color: rgba(0, 0, 0, 0);
+    box-shadow: inset 0 0 0 2px currentColor;
+  }
+
+  .detection-box.high {
+    @apply border-red-500;
+    box-shadow: inset 0 0 0 2px rgb(239, 68, 68), 0 0 12px rgba(239, 68, 68, 0.4);
+  }
+
+  .detection-box.medium {
+    @apply border-yellow-500;
+    box-shadow: inset 0 0 0 2px rgb(234, 179, 8), 0 0 12px rgba(234, 179, 8, 0.4);
+  }
+
+  .detection-box.low {
+    @apply border-green-500;
+    box-shadow: inset 0 0 0 2px rgb(34, 197, 94), 0 0 12px rgba(34, 197, 94, 0.3);
+  }
+
+  .detection-label {
+    @apply absolute -top-7 left-0 px-2 py-1 text-xs font-bold rounded-md;
+    @apply whitespace-nowrap backdrop-blur-md border border-white/20;
+  }
+
+  .detection-label.high {
+    @apply bg-red-600/90 text-white;
+  }
+
+  .detection-label.medium {
+    @apply bg-yellow-600/90 text-white;
+  }
+
+  .detection-label.low {
+    @apply bg-green-600/90 text-white;
+  }
+}
+
+/* 工具类 */
+@layer utilities {
+  /* 文字渐变 */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #2563eb 100%);
+  }
+
+  /* 发光边框 */
+  .border-glow {
+    box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.3);
+  }
+
+  /* 脉冲动画 */
+  .pulse-dot {
+    @apply relative;
+  }
+
+  .pulse-dot::after {
+    content: '';
+    @apply absolute inset-0 rounded-full animate-ping;
+    background: inherit;
+    opacity: 0.4;
+  }
+}

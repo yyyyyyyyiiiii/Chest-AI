@@ -1,0 +1,110 @@
+# 服务配置
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+
+# Spring 配置
+spring:
+  application:
+    name: chest-ai-backend
+  
+  # 文件上传配置 (医学影像通常较大，设置到100MB)
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 100MB
+      max-request-size: 100MB
+      file-size-threshold: 2KB
+  
+  # 数据源配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://106.54.226.96:3306/chest_ai?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: gGaAoO
+  
+  # Jackson 配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    # 驼峰命名
+    map-underscore-to-camel-case: true
+    # 日志输出
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    db-config:
+      # 主键策略：自增
+      id-type: auto
+      # 逻辑删除配置
+      logic-delete-field: isDeleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+      # 表名前缀
+      table-prefix: ""
+  # Mapper XML 位置
+  mapper-locations: classpath*:/mapper/**/*.xml
+
+# Knife4j 配置
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+    swagger-model-name: 实体类
+
+# 日志配置
+logging:
+  level:
+    com.gy: debug
+    com.baomidou.mybatisplus: debug
+
+# JWT 配置
+jwt:
+  secret: chestai-secret-key-for-jwt-token-generation-changeme-in-production
+  expiration: 86400000  # 24小时，单位毫秒
+
+# 文件存储配置
+storage:
+  # 存储类型: tencent(腾讯云COS), aliyun(阿里云OSS), minio, local(本地)
+  type: local
+  
+  # 腾讯云 COS 配置
+  tencent:
+    secret-id: 你的SecretId
+    secret-key: 你的SecretKey
+    region: ap-shanghai
+    bucket: yolobishe-1393420218
+  
+  # 阿里云 OSS 配置
+  aliyun:
+    endpoint: https://oss-cn-shanghai.aliyuncs.com
+    access-key-id: 你的AccessKeyId
+    access-key-secret: 你的AccessKeySecret
+    bucket: your-bucket-name
+  
+  # MinIO 配置
+  minio:
+    endpoint: http://localhost:9000
+    access-key: minioadmin
+    secret-key: minioadmin
+    bucket: medical-images
+  
+  # 本地存储配置
+  local:
+    base-path: ./uploads
+    base-url: http://localhost:8080/api/uploads

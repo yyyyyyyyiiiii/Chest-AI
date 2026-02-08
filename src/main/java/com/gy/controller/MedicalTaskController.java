@@ -1,0 +1,201 @@
+package com.gy.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.gy.common.annotation.OperationLog;
+import com.gy.common.context.UserContext;
+import com.gy.common.exception.BusinessException;
+import com.gy.common.result.ResultCode;
+import com.gy.entity.MedicalTask;
+import com.gy.model.qo.PredictQO;
+import com.gy.model.vo.PredictVO;
+import com.gy.service.MedicalTaskService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 诊断任务 Controller
+ *
+ * @author gy
+ */
+@Tag(name = "诊断中心")
+@RestController
+@RequestMapping("/task")
+@RequiredArgsConstructor
+@Validated
+@Slf4j
+public class MedicalTaskController {
+
+    private final MedicalTaskService medicalTaskService;
+
+    /**
+     * 分页查询任务列表
+     */
+    @Operation(summary = "分页查询任务列表")
+    @GetMapping("/page")
+    public Page<MedicalTask> page(
+            @Parameter(description = "页码") @RequestParam(defaultValue = "1") Integer current,
+            @Parameter(description = "每页条数") @RequestParam(defaultValue = "10") Integer size,
+            @Parameter(description = "任务编号(模糊)") @RequestParam(required = false) String taskNo,
+            @Parameter(description = "状态") @RequestParam(required = false) String status) {
+        
+        Page<MedicalTask> page = new Page<>(current, size);
+        LambdaQueryWrapper<MedicalTask> wrapper = new LambdaQueryWrapper<MedicalTask>()
+                .like(taskNo != null, MedicalTask::getTaskNo, taskNo)
+                .eq(status != null, MedicalTask::getStatus, status)
+                .orderByDesc(MedicalTask::getCreateTime);
+        
+        return medicalTaskService.page(page, wrapper);
+    }
+
+    /**
+     * 根据ID查询任务详情
+     */
+    @Operation(summary = "根据ID查询任务详情")
+    @GetMapping("/{id}")
+    public MedicalTask getById(@PathVariable Long id) {
+        MedicalTask task = medicalTaskService.getById(id);
+        if (task == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+        return task;
+    }
+
+    /**
+     * 根据任务编号查询
+     */
+    @Operation(summary = "根据任务编号查询")
+    @GetMapping("/no/{taskNo}")
+    public MedicalTask getByTaskNo(@PathVariable String taskNo) {
+        MedicalTask task = medicalTaskService.getByTaskNo(taskNo);
+        if (task == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+        return task;
+    }
+
+    /**
+     * 创建诊断任务
+     */
+    @Operation(summary = "创建诊断任务")
+    @PostMapping
+    @OperationLog(module = "诊断中心", action = "创建诊断任务")
+    public MedicalTask create(@RequestBody Map<String, Object> requestData) {
+        log.info("收到创建任务请求: {}", requestData);
+        
+        // 从请求数据中提取fileId
+        Long fileId = null;
+        Object fileIdObj = requestData.get("fileId");
+        if (fileIdObj instanceof Number) {
+            fileId = ((Number) fileIdObj).longValue();
+        } else if (fileIdObj instanceof String) {
+            try {
+                fileId = Long.parseLong((String) fileIdObj);
+            } catch (NumberFormatException e) {
+                throw new BusinessException(ResultCode.PARAM_ERROR, "fileId格式错误");
+            }
+        }
+        
+        if (fileId == null) {
+            throw new BusinessException(ResultCode.PARAM_ERROR, "缺少fileId参数");
+        }
+        
+        // 创建任务对象
+        MedicalTask task = new MedicalTask();
+        task.setFileId(fileId);
+        
+        // 自动生成任务编号
+        task.setTaskNo(medicalTaskService.generateTaskNo());
+        // 设置初始状态
+        task.setStatus("WAITING");
+        
+        // 从 ThreadLocal 获取当前用户信息
+        Long currentUserId = UserContext.getCurrentUserId();
+        log.info("当前用户ID: {}", currentUserId);
+        
+        task.setCreateUser(currentUserId);
+        task.setUpdateUser(currentUserId);
+        
+        medicalTaskService.save(task);
+        log.info("任务创建成功，ID: {}, TaskNo: {}", task.getId(), task.getTaskNo());
+        return task;
+    }
+
+    /**
+     * 更新任务
+     */
+    @Operation(summary = "更新任务")
+    @PutMapping
+    @OperationLog(module = "诊断中心", action = "更新任务")
+    public Boolean update(@RequestBody MedicalTask task) {
+        if (medicalTaskService.getById(task.getId()) == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+        return medicalTaskService.updateById(task);
+    }
+
+    /**
+     * 更新任务状态
+     */
+    @Operation(summary = "更新任务状态")
+    @PutMapping("/{id}/status")
+    @OperationLog(module = "诊断中心", action = "更新任务状态")
+    public Boolean updateStatus(
+            @PathVariable Long id,
+            @Parameter(description = "状态") @RequestParam String status) {
+        if (medicalTaskService.getById(id) == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+        return medicalTaskService.updateStatus(id, status);
+    }
+
+    /**
+     * 医生确认诊断结果
+     */
+    @Operation(summary = "医生确认诊断结果")
+    @PostMapping("/{id}/confirm")
+    @OperationLog(module = "诊断中心", action = "确认诊断报告")
+    public Boolean confirm(
+            @PathVariable Long id,
+            @RequestBody(required = false) Map<String, Object> doctorJson) {
+        return medicalTaskService.confirmDiagnosis(id, doctorJson);
+    }
+
+    /**
+     * 发起 AI 诊断
+     */
+    @Operation(summary = "发起AI诊断")
+    @PostMapping("/diagnose")
+    @OperationLog(module = "诊断中心", action = "执行AI分析")
+    public PredictVO diagnose(@RequestBody PredictQO predictQO) {
+        return medicalTaskService.diagnose(predictQO);
+    }
+
+    /**
+     * 删除任务
+     */
+    @Operation(summary = "删除任务")
+    @DeleteMapping("/{id}")
+    @OperationLog(module = "诊断中心", action = "删除任务")
+    public Boolean delete(@PathVariable Long id) {
+        return medicalTaskService.removeById(id);
+    }
+
+    /**
+     * 批量删除任务
+     */
+    @Operation(summary = "批量删除任务")
+    @DeleteMapping("/batch")
+    @OperationLog(module = "诊断中心", action = "批量删除任务")
+    public Boolean deleteBatch(@RequestBody List<Long> ids) {
+        return medicalTaskService.removeByIds(ids);
+    }
+}
