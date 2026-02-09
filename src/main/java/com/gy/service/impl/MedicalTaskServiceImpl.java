@@ -45,7 +45,7 @@ public class MedicalTaskServiceImpl extends ServiceImpl<MedicalTaskMapper, Medic
     public static final String STATUS_CONFIRMED = "CONFIRMED";
 
     private final RestTemplate restTemplate;
-    private final String aiUrl = "http://127.0.0.1:8000/predict_url";
+    private final String aiUrl = "http://106.54.226.96:8000/predict_url";
     
     /**
      * 校验AI服务是否可用

@@ -1,5 +1,6 @@
-package com.gy.config.storage;
+package com.gy.config.storage.cloudStorage;
 
+import com.gy.config.storage.CloudStorageProperties;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -10,10 +11,10 @@ import org.springframework.stereotype.Component;
 @Data
 @Component
 @ConfigurationProperties(prefix = "storage.tencent")
-public class TencentCosProperties {
-    
-    private String secretId;
-    private String secretKey;
+public class TencentCosProperties extends CloudStorageProperties {
+
+    /**
+     * 地域（如：ap-shanghai）
+     */
     private String region;
-    private String bucket;
 }

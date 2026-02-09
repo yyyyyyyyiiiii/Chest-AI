@@ -1,7 +1,6 @@
 package com.gy.storage;
 
 import com.gy.config.storage.LocalStorageProperties;
-import com.gy.config.storage.StorageProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -49,6 +49,21 @@ public class LocalStorageStrategy implements StorageStrategy {
             log.info("文件删除成功(本地): {}", filePath);
         } catch (IOException e) {
             throw new RuntimeException("本地存储删除失败", e);
+        }
+    }
+
+    @Override
+    public String getUrl(String filePath) {
+        return localStorageProperties.getBaseUrl() + "/" + filePath;
+    }
+
+    @Override
+    public InputStream download(String filePath) {
+        try {
+            Path fullPath = Paths.get(localStorageProperties.getBasePath(), filePath);
+            return Files.newInputStream(fullPath);
+        } catch (IOException e) {
+            throw new RuntimeException("本地文件下载失败: " + filePath, e);
         }
     }
 

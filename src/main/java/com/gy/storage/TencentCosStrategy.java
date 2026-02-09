@@ -1,7 +1,6 @@
 package com.gy.storage;
 
-import com.gy.config.storage.StorageProperties;
-import com.gy.config.storage.TencentCosProperties;
+import com.gy.config.storage.cloudStorage.TencentCosProperties;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.ClientConfig;
 import com.qcloud.cos.auth.BasicCOSCredentials;
@@ -18,6 +17,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * 腾讯云 COS 存储策略实现
@@ -28,13 +28,12 @@ import java.io.IOException;
 @ConditionalOnProperty(name = "storage.type", havingValue = "tencent")
 public class TencentCosStrategy implements StorageStrategy {
 
-    private final StorageProperties storageProperties;
     private final TencentCosProperties tencentCosProperties;
     private COSClient cosClient;
 
     @PostConstruct
     public void init() {
-        COSCredentials credentials = new BasicCOSCredentials(tencentCosProperties.getSecretId(), tencentCosProperties.getSecretKey());
+        COSCredentials credentials = new BasicCOSCredentials(tencentCosProperties.getAccessKey(), tencentCosProperties.getSecretKey());
         ClientConfig clientConfig = new ClientConfig(new Region(tencentCosProperties.getRegion()));
         this.cosClient = new COSClient(credentials, clientConfig);
         log.info("腾讯云 COS 客户端初始化完成, bucket: {}", tencentCosProperties.getBucket());
@@ -78,6 +77,17 @@ public class TencentCosStrategy implements StorageStrategy {
     public void delete(String filePath) {
         cosClient.deleteObject(tencentCosProperties.getBucket(), filePath);
         log.info("文件删除成功: {}", filePath);
+    }
+
+    @Override
+    public String getUrl(String filePath) {
+        return String.format("https://%s.cos.%s.myqcloud.com/%s",
+                tencentCosProperties.getBucket(), tencentCosProperties.getRegion(), filePath);
+    }
+
+    @Override
+    public InputStream download(String filePath) {
+        return cosClient.getObject(tencentCosProperties.getBucket(), filePath).getObjectContent();
     }
 
     @Override

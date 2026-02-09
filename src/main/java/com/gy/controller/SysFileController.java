@@ -3,19 +3,20 @@ package com.gy.controller;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.gy.common.annotation.OperationLog;
-import com.gy.common.exception.BusinessException;
-import com.gy.common.result.ResultCode;
 import com.gy.entity.SysFile;
 import com.gy.service.SysFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -34,22 +35,27 @@ public class SysFileController {
     private final SysFileService sysFileService;
 
     /**
-     * 上传文件（集成存储策略）
+     * 上传文件
      */
     @Operation(summary = "上传文件")
     @PostMapping("/upload")
     @OperationLog(module = "文件管理", action = "上传文件")
     public SysFile upload(@RequestParam("file") MultipartFile file) {
         log.info("收到文件上传请求: {}", file.getOriginalFilename());
-        // 调用 Service 层，自动根据配置选择存储策略（腾讯云/阿里云/MinIO/本地）
-        SysFile result = sysFileService.upload(file);
-        log.info("文件上传完成，返回ID: {}", result.getId());
-        
-        // 确保返回的对象包含所有必要字段
-        log.debug("返回的SysFile对象: id={}, fileName={}, fileUrl={}", 
-                 result.getId(), result.getFileName(), result.getFileUrl());
-        
-        return result;
+        return sysFileService.upload(file);
+    }
+
+    /**
+     * 批量上传文件
+     */
+    @Operation(summary = "批量上传文件")
+    @PostMapping("/upload/batch")
+    @OperationLog(module = "文件管理", action = "批量上传文件")
+    public List<SysFile> uploadBatch(@RequestParam("files") List<MultipartFile> files) {
+        log.info("收到批量文件上传请求，数量: {}", files.size());
+        return files.stream()
+                .map(sysFileService::upload)
+                .toList();
     }
 
     /**
@@ -62,14 +68,23 @@ public class SysFileController {
             @Parameter(description = "每页条数") @RequestParam(defaultValue = "10") Integer size,
             @Parameter(description = "文件名(模糊)") @RequestParam(required = false) String fileName,
             @Parameter(description = "文件类型") @RequestParam(required = false) String fileType) {
-        
+
         Page<SysFile> page = new Page<>(current, size);
         LambdaQueryWrapper<SysFile> wrapper = new LambdaQueryWrapper<SysFile>()
-                .like(fileName != null, SysFile::getFileName, fileName)
-                .eq(fileType != null, SysFile::getFileType, fileType)
+                .like(fileName != null && !fileName.isEmpty(), SysFile::getFileName, fileName)
+                .eq(fileType != null && !fileType.isEmpty(), SysFile::getFileType, fileType)
                 .orderByDesc(SysFile::getCreateTime);
-        
+
         return sysFileService.page(page, wrapper);
+    }
+
+    /**
+     * 获取所有文件列表
+     */
+    @Operation(summary = "获取所有文件列表")
+    @GetMapping("/list")
+    public List<SysFile> list() {
+        return sysFileService.list();
     }
 
     /**
@@ -78,38 +93,42 @@ public class SysFileController {
     @Operation(summary = "根据ID查询文件")
     @GetMapping("/{id}")
     public SysFile getById(@PathVariable Long id) {
-        SysFile file = sysFileService.getById(id);
-        if (file == null) {
-            throw new BusinessException(ResultCode.FILE_NOT_EXIST);
-        }
-        return file;
+        return sysFileService.getById(id);
     }
 
     /**
-     * 新增文件记录
+     * 获取文件访问URL
      */
-    @Operation(summary = "新增文件记录")
-    @PostMapping
-    @OperationLog(module = "文件管理", action = "新增文件")
-    public Boolean save(@RequestBody SysFile file) {
-        return sysFileService.save(file);
+    @Operation(summary = "获取文件访问URL")
+    @GetMapping("/{id}/url")
+    public String getFileUrl(@PathVariable Long id) {
+        return sysFileService.getFileUrl(id);
     }
 
     /**
-     * 更新文件记录
+     * 下载文件
      */
-    @Operation(summary = "更新文件记录")
-    @PutMapping
-    @OperationLog(module = "文件管理", action = "更新文件")
-    public Boolean update(@RequestBody SysFile file) {
-        if (sysFileService.getById(file.getId()) == null) {
-            throw new BusinessException(ResultCode.FILE_NOT_EXIST);
+    @Operation(summary = "下载文件")
+    @GetMapping("/{id}/download")
+    public void download(@PathVariable Long id, HttpServletResponse response) throws Exception {
+        SysFile sysFile = sysFileService.getById(id);
+        if (sysFile == null) {
+            response.sendError(404, "文件不存在");
+            return;
         }
-        return sysFileService.updateById(file);
+
+        // 设置响应头
+        response.setContentType(sysFile.getFileType());
+        String encodedFileName = URLEncoder.encode(sysFile.getFileName(), StandardCharsets.UTF_8)
+                .replaceAll("\\+", "%20");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + encodedFileName + "\"");
+
+        // 重定向到文件URL
+        response.sendRedirect(sysFile.getFileUrl());
     }
 
     /**
-     * 删除文件（同步删除存储中的文件）
+     * 删除文件
      */
     @Operation(summary = "删除文件")
     @DeleteMapping("/{id}")
@@ -120,12 +139,13 @@ public class SysFileController {
     }
 
     /**
-     * 批量删除文件记录
+     * 批量删除文件
      */
-    @Operation(summary = "批量删除文件记录")
+    @Operation(summary = "批量删除文件")
     @DeleteMapping("/batch")
     @OperationLog(module = "文件管理", action = "批量删除文件")
     public Boolean deleteBatch(@RequestBody List<Long> ids) {
-        return sysFileService.removeByIds(ids);
+        ids.forEach(sysFileService::deleteFile);
+        return true;
     }
 }

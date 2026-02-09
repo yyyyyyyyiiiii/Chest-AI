@@ -1,5 +1,6 @@
-package com.gy.config.storage;
+package com.gy.config.storage.cloudStorage;
 
+import com.gy.config.storage.CloudStorageProperties;
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
@@ -10,10 +11,5 @@ import org.springframework.stereotype.Component;
 @Data
 @Component
 @ConfigurationProperties(prefix = "storage.aliyun")
-public class AliyunOssProperties {
-    
-    private String endpoint;
-    private String accessKeyId;
-    private String accessKeySecret;
-    private String bucket;
+public class AliyunOssProperties extends CloudStorageProperties {
 }

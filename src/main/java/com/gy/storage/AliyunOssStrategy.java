@@ -3,8 +3,7 @@ package com.gy.storage;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
 import com.aliyun.oss.model.ObjectMetadata;
-import com.gy.config.storage.AliyunOssProperties;
-import com.gy.config.storage.StorageProperties;
+import com.gy.config.storage.cloudStorage.AliyunOssProperties;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * 阿里云 OSS 存储策略实现
@@ -31,8 +31,8 @@ public class AliyunOssStrategy implements StorageStrategy {
     public void init() {
         this.ossClient = new OSSClientBuilder().build(
                 aliyunOssProperties.getEndpoint(),
-                aliyunOssProperties.getAccessKeyId(),
-                aliyunOssProperties.getAccessKeySecret()
+                aliyunOssProperties.getAccessKey(),
+                aliyunOssProperties.getSecretKey()
         );
         log.info("阿里云 OSS 客户端初始化完成, bucket: {}", aliyunOssProperties.getBucket());
     }
@@ -69,6 +69,17 @@ public class AliyunOssStrategy implements StorageStrategy {
     public void delete(String filePath) {
         ossClient.deleteObject(aliyunOssProperties.getBucket(), filePath);
         log.info("文件删除成功: {}", filePath);
+    }
+
+    @Override
+    public String getUrl(String filePath) {
+        String endpoint = aliyunOssProperties.getEndpoint().replace("https://", "").replace("http://", "");
+        return String.format("https://%s.%s/%s", aliyunOssProperties.getBucket(), endpoint, filePath);
+    }
+
+    @Override
+    public InputStream download(String filePath) {
+        return ossClient.getObject(aliyunOssProperties.getBucket(), filePath).getObjectContent();
     }
 
     @Override

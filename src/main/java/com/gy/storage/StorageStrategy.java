@@ -2,10 +2,12 @@ package com.gy.storage;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.InputStream;
+
 /**
  * 存储策略接口
  * <p>
- * 所有存储实现（腾讯云COS、阿里云OSS、MinIO、本地）均需实现此接口
+ * 所有存储实现（腾讯云COS、阿里云OSS、RustFS、本地）均需实现此接口
  */
 public interface StorageStrategy {
 
@@ -26,9 +28,25 @@ public interface StorageStrategy {
     void delete(String filePath);
 
     /**
+     * 根据文件路径获取完整访问 URL
+     *
+     * @param filePath 文件存储路径（相对路径）
+     * @return 完整的访问 URL
+     */
+    String getUrl(String filePath);
+
+    /**
+     * 下载文件
+     *
+     * @param filePath 文件存储路径（相对路径）
+     * @return 文件输入流
+     */
+    InputStream download(String filePath);
+
+    /**
      * 获取存储类型标识
      *
-     * @return 存储类型 (tencent, aliyun, minio, local)
+     * @return 存储类型 (tencent, aliyun, rustfs, local)
      */
     String getType();
 }

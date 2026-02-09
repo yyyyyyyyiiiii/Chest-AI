@@ -38,6 +38,7 @@ public enum ResultCode {
     FILE_NOT_EXIST(2001, "文件不存在"),
     FILE_UPLOAD_FAIL(2002, "文件上传失败"),
     FILE_TYPE_NOT_SUPPORT(2003, "不支持的文件类型"),
+    FILE_IS_EMPTY(2004, "文件不能为空"),
 
     // ==================== 诊断任务错误 3xxx ====================
     TASK_NOT_EXIST(3001, "诊断任务不存在"),
