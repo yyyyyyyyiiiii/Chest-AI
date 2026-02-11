@@ -67,8 +67,8 @@ public class PdfReportUtil {
      */
     public static byte[] generateDiagnosisReport(MedicalTask task, SysFile fileInfo) {
         try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-            // 创建文档
-            Document document = new Document(PageSize.A4, 50, 50, 50, 50);
+            // 创建紧凑型文档（减少边距）
+            Document document = new Document(PageSize.A4, 30, 30, 30, 30);
             PdfWriter writer = PdfWriter.getInstance(document, baos);
             document.open();
 
@@ -84,7 +84,7 @@ public class PdfReportUtil {
             // 添加分隔线
             addSeparator(document);
 
-            // 添加影像图片
+            // 添加影像图片（紧随其后）
             addMedicalImage(document, fileInfo);
 
             // 添加分隔线
@@ -194,36 +194,42 @@ public class PdfReportUtil {
      * 添加医学影像图片
      */
     private static void addMedicalImage(Document document, SysFile fileInfo) throws DocumentException {
+        // 添加标题
         Font sectionFont = createFont(14, Font.BOLD, PRIMARY_COLOR);
         Paragraph section = new Paragraph("医学影像", sectionFont);
-        section.setSpacingBefore(15);
-        section.setSpacingAfter(10);
+        section.setSpacingBefore(10);
+        section.setSpacingAfter(5);
         document.add(section);
 
         if (fileInfo == null || fileInfo.getFileUrl() == null) {
             Font noImageFont = createFont(11, Font.NORMAL, SECONDARY_COLOR);
             Paragraph noImage = new Paragraph("（暂无影像图片）", noImageFont);
             noImage.setAlignment(Element.ALIGN_CENTER);
+            noImage.setSpacingBefore(10);
+            noImage.setSpacingAfter(10);
             document.add(noImage);
             return;
         }
 
         try {
-            // 从 URL 获取图片
             Image image = loadImageFromUrl(fileInfo.getFileUrl());
             if (image != null) {
-                // 调整图片大小，适应页面宽度
-                float maxWidth = document.getPageSize().getWidth() - 100;
-                float maxHeight = document.getPageSize().getHeight() - 200;
+                // 计算页面可用空间（紧凑布局）
+                float pageWidth = document.getPageSize().getWidth() - 60;  // 减少左右边距
+                float maxImageHeight = 200f;  // 固定最大高度使整页紧凑
+                
+                float imageWidth = image.getWidth();
+                float imageHeight = image.getHeight();
 
-                if (image.getWidth() > maxWidth) {
-                    image.scaleToFit(maxWidth, maxHeight);
-                }
-
+                // 强制缩小图片以适应页面宽度并保持在合理高度范围内
+                float scaleWidth = pageWidth / imageWidth;
+                float scaleHeight = maxImageHeight / imageHeight;
+                float scale = Math.min(scaleWidth, scaleHeight) * 0.9f;  // 额外缩小10%确保紧凑
+                
+                image.scalePercent(scale * 100);
                 image.setAlignment(Element.ALIGN_CENTER);
-                image.setBorder(Rectangle.BOX);
-                image.setBorderColor(BORDER_COLOR);
-                image.setBorderWidth(1);
+
+                // 添加图片
                 document.add(image);
 
                 // 添加图片说明
@@ -231,6 +237,7 @@ public class PdfReportUtil {
                 Paragraph caption = new Paragraph("图1. 胸部 X 光影像", captionFont);
                 caption.setAlignment(Element.ALIGN_CENTER);
                 caption.setSpacingBefore(5);
+                caption.setSpacingAfter(5);
                 document.add(caption);
             }
         } catch (Exception e) {
@@ -238,6 +245,8 @@ public class PdfReportUtil {
             Font errorFont = createFont(11, Font.NORMAL, Color.RED);
             Paragraph error = new Paragraph("（图片加载失败: " + e.getMessage() + "）", errorFont);
             error.setAlignment(Element.ALIGN_CENTER);
+            error.setSpacingBefore(10);
+            error.setSpacingAfter(10);
             document.add(error);
         }
     }
@@ -274,29 +283,31 @@ public class PdfReportUtil {
     private static void addDoctorDiagnosis(Document document, MedicalTask task) throws DocumentException {
         Font sectionFont = createFont(14, Font.BOLD, PRIMARY_COLOR);
         Paragraph section = new Paragraph("医生诊断意见", sectionFont);
-        section.setSpacingBefore(15);
-        section.setSpacingAfter(10);
+        section.setSpacingBefore(10);
+        section.setSpacingAfter(5);
         document.add(section);
-
-        // 创建诊断意见区域（带边框）
-        PdfPTable diagnosisTable = new PdfPTable(1);
-        diagnosisTable.setWidthPercentage(100);
-        diagnosisTable.setSpacingBefore(5);
-        diagnosisTable.setSpacingAfter(15);
 
         // 获取医生诊断内容
         String diagnosisContent = extractDoctorDiagnosis(task);
 
-        Font contentFont = createFont(12, Font.NORMAL, Color.BLACK);
+        Font contentFont = createFont(11, Font.NORMAL, Color.BLACK);
         Paragraph content = new Paragraph(diagnosisContent, contentFont);
-        content.setLeading(20);
+        content.setLeading(16);  // 减小行间距
         content.setAlignment(Element.ALIGN_LEFT);
+        content.setSpacingBefore(5);
+        content.setSpacingAfter(10);
+
+        // 创建紧凑型诊断区域
+        PdfPTable diagnosisTable = new PdfPTable(1);
+        diagnosisTable.setWidthPercentage(100);
+        diagnosisTable.setSpacingBefore(0);
+        diagnosisTable.setSpacingAfter(5);
 
         PdfPCell contentCell = new PdfPCell(content);
         contentCell.setBorder(Rectangle.BOX);
         contentCell.setBorderColor(BORDER_COLOR);
-        contentCell.setPadding(15);
-        contentCell.setMinimumHeight(150);
+        contentCell.setPadding(10);  // 减少内边距
+        contentCell.setMinimumHeight(80);  // 减少最小高度
         diagnosisTable.addCell(contentCell);
 
         document.add(diagnosisTable);
@@ -340,7 +351,7 @@ public class PdfReportUtil {
      * 添加报告底部
      */
     private static void addReportFooter(Document document, MedicalTask task) throws DocumentException {
-        Font footerFont = createFont(9, Font.NORMAL, SECONDARY_COLOR);
+        Font footerFont = createFont(8, Font.NORMAL, SECONDARY_COLOR);
 
         // 确认时间
         String confirmTime = "-";
@@ -371,26 +382,37 @@ public class PdfReportUtil {
             }
         }
 
-        Paragraph confirmTimePara = new Paragraph("报告确认时间: " + confirmTime, footerFont);
-        confirmTimePara.setAlignment(Element.ALIGN_RIGHT);
-        confirmTimePara.setSpacingBefore(20);
-        document.add(confirmTimePara);
+        // 使用表格布局使底部信息更紧凑
+        PdfPTable footerTable = new PdfPTable(2);
+        footerTable.setWidthPercentage(100);
+        footerTable.setWidths(new float[]{2, 1});
+        footerTable.setSpacingBefore(5);
 
-        // 声明
+        // 左侧：声明
         Paragraph disclaimer = new Paragraph(
                 "本报告由 AI 辅助诊断系统生成，仅供医生参考。最终诊断结果以医生诊断意见为准。",
                 footerFont
         );
-        disclaimer.setAlignment(Element.ALIGN_CENTER);
-        disclaimer.setSpacingBefore(30);
-        document.add(disclaimer);
+        PdfPCell disclaimerCell = new PdfPCell(disclaimer);
+        disclaimerCell.setBorder(Rectangle.NO_BORDER);
+        disclaimerCell.setHorizontalAlignment(Element.ALIGN_LEFT);
+        disclaimerCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        footerTable.addCell(disclaimerCell);
 
-        // 生成时间
-        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy年MM月dd日 HH:mm:ss");
-        Paragraph generateTime = new Paragraph("报告生成时间: " + LocalDateTime.now().format(dtf), footerFont);
-        generateTime.setAlignment(Element.ALIGN_CENTER);
-        generateTime.setSpacingBefore(10);
-        document.add(generateTime);
+        // 右侧：时间和确认时间
+        StringBuilder rightText = new StringBuilder();
+        rightText.append("确认时间: ").append(confirmTime).append("\n");
+        DateTimeFormatter dtf = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        rightText.append("生成时间: ").append(LocalDateTime.now().format(dtf));
+        
+        Paragraph rightPara = new Paragraph(rightText.toString(), footerFont);
+        PdfPCell rightCell = new PdfPCell(rightPara);
+        rightCell.setBorder(Rectangle.NO_BORDER);
+        rightCell.setHorizontalAlignment(Element.ALIGN_RIGHT);
+        rightCell.setVerticalAlignment(Element.ALIGN_MIDDLE);
+        footerTable.addCell(rightCell);
+
+        document.add(footerTable);
     }
 
     /**
