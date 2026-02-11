@@ -335,7 +335,7 @@ const getStatusBadgeClass = (status) => {
     'WAITING': 'badge-warning',
     'PROCESSING': 'badge-info',
     'COMPLETED': 'badge-success',
-    'CONFIRMED': 'badge-success'
+    'CONFIRMED': 'badge-primary'
   }
   return classes[status] || 'badge-info'
 }

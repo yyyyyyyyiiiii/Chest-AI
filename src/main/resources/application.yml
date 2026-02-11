@@ -23,6 +23,15 @@ spring:
     url: jdbc:mysql://106.54.226.96:3306/chest_ai?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: gGaAoO
+
+  # Redis 配置
+  data:
+    redis:
+      host: 106.54.226.96
+      port: 6739
+      password: gGaAoO
+      database: 0
+      timeout: 10000ms
   
   # Jackson 配置
   jackson:
@@ -108,3 +117,6 @@ storage:
   local:
     base-path: ./uploads
     base-url: http://localhost:8080/api/uploads
+
+  remote:
+    url: http://106.54.226.96

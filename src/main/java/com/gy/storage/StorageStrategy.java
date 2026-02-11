@@ -49,4 +49,16 @@ public interface StorageStrategy {
      * @return 存储类型 (tencent, aliyun, rustfs, local)
      */
     String getType();
+
+    /**
+     * 上传字节数组
+     *
+     * @param data     字节数组
+     * @param filePath 存储路径
+     * @param contentType 内容类型
+     * @return 文件的完整访问 URL
+     */
+    default String uploadBytes(byte[] data, String filePath, String contentType) {
+        throw new UnsupportedOperationException("当前存储策略不支持字节数组上传");
+    }
 }

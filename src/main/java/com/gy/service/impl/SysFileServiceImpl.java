@@ -7,7 +7,6 @@ import com.gy.common.util.FileStorageUtil;
 import com.gy.entity.SysFile;
 import com.gy.mapper.SysFileMapper;
 import com.gy.service.SysFileService;
-import jakarta.annotation.Resource;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,13 +22,11 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> implements SysFileService {
 
-    @Resource
-    private FileStorageUtil fileStorageUtil;
 
     @Override
     public SysFile upload(MultipartFile file) {
         // 1. 使用工具类上传文件到存储服务
-        String fileUrl = fileStorageUtil.upload(file, "medical");
+        String fileUrl = FileStorageUtil.upload(file, "medical");
 
         // 2. 构建并保存文件记录
         SysFile sysFile = SysFile.builder()
@@ -53,7 +50,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
         // 从 URL 中提取相对路径并删除
         String filePath = extractPathFromUrl(sysFile.getFileUrl());
-        fileStorageUtil.delete(filePath);
+        FileStorageUtil.delete(filePath);
 
         // 删除数据库记录
         this.removeById(id);
@@ -71,7 +68,7 @@ public class SysFileServiceImpl extends ServiceImpl<SysFileMapper, SysFile> impl
 
     @Override
     public String getFileUrl(String filePath) {
-        return fileStorageUtil.getUrl(filePath);
+        return FileStorageUtil.getUrl(filePath);
     }
 
     /**

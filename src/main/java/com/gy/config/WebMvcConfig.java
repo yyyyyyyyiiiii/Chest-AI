@@ -31,6 +31,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // 解决 favicon.ico 报错问题
         registry.addResourceHandler("/favicon.ico")
                 .addResourceLocations("classpath:/static/");
+
+        // 确保静态资源配置优先级最低，不覆盖 Controller 路由
+        registry.setOrder(Integer.MAX_VALUE);
     }
 
     /**
@@ -54,16 +57,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
         // JWT 认证拦截器
         registry.addInterceptor(jwtAuthInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns(
-                    "/user/login",           // 登录接口
-                    "/doc.html",             // Swagger UI
-                    "/swagger-resources/**", // Swagger 资源
-                    "/v3/api-docs/**",       // OpenAPI 文档
-                    "/webjars/**",           // Swagger 静态资源
-                    "/favicon.ico",          // favicon
-                    "/uploads/**",           // 上传文件（图片）访问
-                    "/file/**"               // 文件接口访问
-                );
+                .excludePathPatterns("/user/login")
+                .excludePathPatterns("/doc.html")
+                .excludePathPatterns("/swagger-resources/**")
+                .excludePathPatterns("/v3/api-docs/**")
+                .excludePathPatterns("/webjars/**")
+                .excludePathPatterns("/favicon.ico")
+                .excludePathPatterns("/uploads/**")
+                .excludePathPatterns("/file/**")
+                .excludePathPatterns("/task/**");
     }
 
 

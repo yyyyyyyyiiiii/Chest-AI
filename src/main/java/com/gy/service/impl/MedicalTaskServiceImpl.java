@@ -13,8 +13,10 @@ import com.gy.model.qo.PredictQO;
 import com.gy.model.vo.AiResult;
 import com.gy.model.vo.PredictVO;
 import com.gy.service.MedicalTaskService;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpMethod;
@@ -45,7 +47,19 @@ public class MedicalTaskServiceImpl extends ServiceImpl<MedicalTaskMapper, Medic
     public static final String STATUS_CONFIRMED = "CONFIRMED";
 
     private final RestTemplate restTemplate;
-    private final String aiUrl = "http://106.54.226.96:8000/predict_url";
+
+    @Value("${storage.remote.url}")
+    private String url;
+
+    private String aiUrl;
+
+    /**
+     * 初始化方法，在依赖注入完成后构建完整的AI服务URL
+     */
+    @PostConstruct
+    public void init() {
+        this.aiUrl = url + ":8000/predict_url";
+    }
     
     /**
      * 校验AI服务是否可用
@@ -145,9 +159,10 @@ public class MedicalTaskServiceImpl extends ServiceImpl<MedicalTaskMapper, Medic
             throw new BusinessException(ResultCode.TASK_STATUS_ERROR, "只有已完成的任务才能确认");
         }
         
-        return this.update(new LambdaUpdateWrapper<MedicalTask>()
-                .eq(MedicalTask::getId, id)
-                .set(MedicalTask::getDoctorJson, doctorJson)
-                .set(MedicalTask::getStatus, STATUS_CONFIRMED));
+        task.setDoctorJson(doctorJson);
+        task.setUpdateTime(LocalDateTime.now());
+        task.setStatus(STATUS_CONFIRMED);
+
+        return this.updateById(task);
     }
 }

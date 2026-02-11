@@ -7,7 +7,7 @@
           {{ greeting }}, {{ userStore.getDisplayName() }}
         </h1>
         <p class="text-slate-400 mt-1">
-          You have <span class="text-status-warning font-medium">{{ taskStore.pendingCount }}</span> 项待分析任务
+          您有 <span class="text-status-warning font-medium">{{ taskStore.pendingCount }}</span> 项待分析任务
         </p>
       </div>
       
@@ -118,14 +118,18 @@
         </div>
         
         <!-- 统计数字 -->
-        <div class="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/10">
+        <div class="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-white/10">
           <div>
             <p class="text-2xl font-bold text-slate-50">{{ taskStore.statusStats.waiting }}</p>
             <p class="text-xs text-slate-500">等待中</p>
           </div>
           <div>
-            <p class="text-2xl font-bold text-electric-blue">{{ taskStore.statusStats.processing }}</p>
-            <p class="text-xs text-slate-500">处理中</p>
+            <p class="text-2xl font-bold text-status-success">{{ taskStore.statusStats.completed }}</p>
+            <p class="text-xs text-slate-500">已完成</p>
+          </div>
+          <div>
+            <p class="text-2xl font-bold text-indigo-400">{{ taskStore.statusStats.confirmed }}</p>
+            <p class="text-xs text-slate-500">已确认</p>
           </div>
         </div>
       </div>
@@ -235,7 +239,7 @@ const getStatusBadgeClass = (status) => {
     'WAITING': 'badge-warning',
     'PROCESSING': 'badge-info',
     'COMPLETED': 'badge-success',
-    'CONFIRMED': 'badge-success'
+    'CONFIRMED': 'badge-primary'
   }
   return classes[status] || 'badge-info'
 }
@@ -288,9 +292,8 @@ const chartOption = computed(() => ({
       },
       data: [
         { value: taskStore.statusStats.waiting, name: '等待中', itemStyle: { color: '#f59e0b' } },
-        { value: taskStore.statusStats.processing, name: '处理中', itemStyle: { color: '#3b82f6' } },
         { value: taskStore.statusStats.completed, name: '已完成', itemStyle: { color: '#10b981' } },
-        { value: taskStore.statusStats.confirmed, name: '已确认', itemStyle: { color: '#22c55e' } }
+        { value: taskStore.statusStats.confirmed, name: '已确认', itemStyle: { color: '#6366f1' } }
       ].filter(d => d.value > 0)
     }
   ]

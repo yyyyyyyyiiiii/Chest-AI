@@ -9,7 +9,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  *
  * @author gy
  */
-@SpringBootApplication
+@SpringBootApplication(scanBasePackages = "com.gy")
 @MapperScan("com.gy.mapper")
 public class ChestAiApplication {
 

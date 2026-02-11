@@ -95,4 +95,25 @@ public class RustfsStrategy implements StorageStrategy {
     public String getType() {
         return "rustfs";
     }
+
+    @Override
+    public String uploadBytes(byte[] data, String filePath, String contentType) {
+        try {
+            minioClient.putObject(PutObjectArgs.builder()
+                    .bucket(rustfsProperties.getBucket())
+                    .object(filePath)
+                    .stream(new java.io.ByteArrayInputStream(data), data.length, -1)
+                    .contentType(contentType)
+                    .build());
+
+            // 拼接完整访问 URL
+            String url = String.format("%s/%s/%s", rustfsProperties.getEndpoint(), rustfsProperties.getBucket(), filePath);
+
+            log.info("字节数组上传成功: {}", url);
+            return url;
+        } catch (Exception e) {
+            log.error("RustFS 字节数组上传失败: {}", e.getMessage(), e);
+            throw new RuntimeException("RustFS 字节数组上传失败: " + e.getMessage(), e);
+        }
+    }
 }

@@ -30,6 +30,12 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => {
     console.log('API响应:', response.config.url, response.data);
+    
+    // 如果是 blob 类型的响应（如下载 PDF），直接返回 response 对象
+    if (response.config.responseType === 'blob') {
+      return response
+    }
+    
     const res = response.data
     // 后端统一返回 Result 格式
     if (res.code === 200) {

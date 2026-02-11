@@ -6,20 +6,32 @@ import com.gy.common.annotation.OperationLog;
 import com.gy.common.context.UserContext;
 import com.gy.common.exception.BusinessException;
 import com.gy.common.result.ResultCode;
+import com.gy.common.util.FileStorageUtil;
+import com.gy.common.util.PdfReportUtil;
 import com.gy.entity.MedicalTask;
+import com.gy.entity.SysFile;
 import com.gy.model.qo.PredictQO;
 import com.gy.model.vo.PredictVO;
 import com.gy.service.MedicalTaskService;
+import com.gy.service.SysFileService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 /**
  * 诊断任务 Controller
@@ -34,7 +46,19 @@ import java.util.Map;
 @Slf4j
 public class MedicalTaskController {
 
-    private final MedicalTaskService medicalTaskService;
+    @Resource
+    private MedicalTaskService medicalTaskService;
+
+    @Resource
+    private SysFileService sysFileService;
+
+    @Resource
+    private StringRedisTemplate stringRedisTemplate;
+
+    // Redis 缓存键前缀
+    private static final String PDF_PREVIEW_CACHE_KEY = "pdf:preview:";
+    // 缓存有效期：30分钟
+    private static final long CACHE_VALIDITY_MINUTES = 30;
 
     /**
      * 分页查询任务列表
@@ -197,5 +221,99 @@ public class MedicalTaskController {
     @OperationLog(module = "诊断中心", action = "批量删除任务")
     public Boolean deleteBatch(@RequestBody List<Long> ids) {
         return medicalTaskService.removeByIds(ids);
+    }
+
+    /**
+     * 导出诊断报告 PDF
+     */
+    @Operation(summary = "导出诊断报告PDF")
+    @GetMapping("/{id}/export-pdf")
+    @OperationLog(module = "诊断中心", action = "导出诊断报告")
+    public void exportPdf(@PathVariable Long id, HttpServletResponse response) throws Exception {
+        log.info("导出诊断报告PDF, 任务ID: {}", id);
+
+        // 查询任务详情
+        MedicalTask task = medicalTaskService.getById(id);
+        if (task == null) {
+            response.sendError(404, "任务不存在");
+            return;
+        }
+
+        // 查询文件信息
+        SysFile fileInfo = null;
+        if (task.getFileId() != null) {
+            fileInfo = sysFileService.getById(task.getFileId());
+        }
+
+        // 生成PDF
+        byte[] pdfBytes = PdfReportUtil.generateDiagnosisReport(task, fileInfo);
+
+        // 设置响应头
+        String fileName = URLEncoder.encode(
+            "诊断报告_" + task.getTaskNo() + ".pdf", 
+            StandardCharsets.UTF_8
+        ).replaceAll("\\+", "%20");
+
+        response.setContentType("application/pdf");
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+        response.setContentLength(pdfBytes.length);
+
+        // 写入响应流
+        response.getOutputStream().write(pdfBytes);
+        response.getOutputStream().flush();
+
+        log.info("诊断报告PDF导出成功, 任务编号: {}", task.getTaskNo());
+    }
+
+    /**
+     * 获取诊断报告 PDF 预览 URL（用于 KKFileView）
+     * <p>
+     * 生成 PDF 并上传到服务器，返回文件 URL。
+     * 使用缓存机制防止重复上传，缓存有效期 30 分钟。
+     * </p>
+     */
+    @Operation(summary = "获取诊断报告PDF预览URL")
+    @RequestMapping(value = "/{id}/preview-pdf", method = RequestMethod.GET)
+    @OperationLog(module = "诊断中心", action = "获取PDF预览链接")
+    public Map<String, String> previewPdf(@PathVariable Long id) {
+        log.info("获取诊断报告PDF预览URL, 任务ID: {}", id);
+
+        // 检查 Redis 缓存
+        String cacheKey = PDF_PREVIEW_CACHE_KEY + id;
+        String cachedUrl = stringRedisTemplate.opsForValue().get(cacheKey);
+        if (cachedUrl != null && !cachedUrl.isEmpty()) {
+            log.info("使用 Redis 缓存的 PDF 预览 URL, 任务ID: {}", id);
+            return Map.of("url", cachedUrl);
+        }
+
+        // 查询任务详情
+        MedicalTask task = medicalTaskService.getById(id);
+        if (task == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+
+        // 查询文件信息
+        SysFile fileInfo = null;
+        if (task.getFileId() != null) {
+            fileInfo = sysFileService.getById(task.getFileId());
+        }
+
+        // 生成PDF
+        byte[] pdfBytes = PdfReportUtil.generateDiagnosisReport(task, fileInfo);
+
+        // 上传到服务器
+        String dateStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String filePath = "reports/" + dateStr + "/report_" + task.getTaskNo() + ".pdf";
+        String fileUrl = FileStorageUtil.uploadBytes(pdfBytes, filePath, "application/pdf");
+
+        // 生成 KKFileView 预览地址
+        String previewUrl = FileStorageUtil.getPreviewUrl(fileUrl);
+
+        // 存入 Redis 缓存，设置 30 分钟过期
+        stringRedisTemplate.opsForValue().set(cacheKey, previewUrl, CACHE_VALIDITY_MINUTES, TimeUnit.MINUTES);
+
+        log.info("诊断报告PDF上传成功, 任务编号: {}, URL: {}, 预览地址: {}", task.getTaskNo(), fileUrl, previewUrl);
+
+        return Map.of("url", previewUrl);
     }
 }

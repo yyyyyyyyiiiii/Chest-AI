@@ -108,6 +108,10 @@
     @apply badge bg-electric-blue/20 text-electric-blue;
   }
 
+  .badge-primary {
+    @apply badge bg-indigo-500/20 text-indigo-400;
+  }
+
   /* 表格 */
   .data-table {
     @apply w-full;

@@ -230,7 +230,40 @@
               确认时间: {{ formatDateTime(doctorJson.finalizedAt) }}
             </p>
           </div>
-          
+
+          <!-- PDF 导出和预览按钮（仅在已确认状态下显示） -->
+          <div v-if="task.status === 'CONFIRMED'" class="mb-3 flex gap-2">
+            <button
+              class="btn-secondary flex-1 text-sm py-2"
+              :disabled="exportingPdf"
+              @click="downloadPdf"
+            >
+              <svg v-if="exportingPdf" class="w-4 h-4 animate-spin mr-2 inline-block" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <svg v-else class="w-4 h-4 mr-2 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              {{ exportingPdf ? '生成中...' : '下载 PDF 报告' }}
+            </button>
+            <button
+              class="btn-secondary flex-1 text-sm py-2"
+              :disabled="previewingPdf"
+              @click="previewPdf"
+            >
+              <svg v-if="previewingPdf" class="w-4 h-4 animate-spin mr-2 inline-block" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <svg v-else class="w-4 h-4 mr-2 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              {{ previewingPdf ? '生成中...' : '预览 PDF' }}
+            </button>
+          </div>
+
           <!-- 等待AI诊断提示 -->
           <div v-if="task.status === 'WAITING'" class="mb-3 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
             <div class="flex items-center gap-2 text-amber-400 text-sm">
@@ -305,6 +338,8 @@ const fileInfo = ref(null)
 const showBoxes = ref(true)
 const doctorNotes = ref('')
 const confirming = ref(false)
+const exportingPdf = ref(false)
+const previewingPdf = ref(false)
 
 // ============ 视图状态 ============
 const zoom = ref(1)           // 缩放比例
@@ -393,9 +428,19 @@ const resetView = () => {
 // 鼠标滚轮缩放
 const handleWheel = (e) => {
   e.preventDefault()
-  
+
   const delta = e.deltaY > 0 ? -0.1 : 0.1
   zoom.value = Math.min(Math.max(zoom.value + delta, 0.1), 5)
+}
+
+// 放大
+const zoomIn = () => {
+  zoom.value = Math.min(zoom.value + 0.2, 5)
+}
+
+// 缩小
+const zoomOut = () => {
+  zoom.value = Math.max(zoom.value - 0.2, 0.1)
 }
 
 // 鼠标按下 - 开始拖拽
@@ -584,13 +629,13 @@ const startDiagnose = async () => {
 // 确认诊断
 const confirmDiagnosis = async () => {
   if (confirming.value) return
-  
+
   // 验证是否输入了医生评论
   if (!doctorNotes.value || doctorNotes.value.trim() === '') {
     ElMessage.warning('请输入医生诊断意见')
     return
   }
-  
+
   confirming.value = true
   try {
     const doctorJson = {
@@ -611,12 +656,74 @@ const confirmDiagnosis = async () => {
   }
 }
 
+// 下载 PDF 报告
+const downloadPdf = async () => {
+  if (!task.value?.id) return
+
+  exportingPdf.value = true
+  try {
+    const response = await taskApi.exportPdf(task.value.id)
+
+    // 创建 Blob URL 并下载
+    const blob = new Blob([response.data], { type: 'application/pdf' })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `诊断报告_${task.value.taskNo}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    window.URL.revokeObjectURL(url)
+
+    ElMessage.success('PDF 报告下载成功')
+  } catch (e) {
+    console.error('下载 PDF 失败:', e)
+    ElMessage.error('下载 PDF 报告失败，请稍后重试')
+  } finally {
+    exportingPdf.value = false
+  }
+}
+
+// 预览 PDF 报告（使用 KKFileView）
+const previewPdf = async () => {
+  if (!task.value?.id) return
+
+  // 防止重复点击
+  if (previewingPdf.value) {
+    ElMessage.info('正在生成预览，请稍候...')
+    return
+  }
+
+  previewingPdf.value = true
+  try {
+    // 调用后端接口生成并上传 PDF，获取 KKFileView 预览地址
+    // 后端使用 Redis 缓存，30分钟内不会重复上传
+    const response = await taskApi.getPreviewUrl(task.value.id)
+
+    // 获取 KKFileView 预览地址（后端已生成并使用 Redis 缓存）
+    let previewUrl = response.data?.url || response.data
+
+    if (!previewUrl) {
+      throw new Error('获取预览 URL 失败')
+    }
+
+    // 直接打开 KKFileView 预览
+    window.open(previewUrl, '_blank')
+
+  } catch (e) {
+    console.error('预览 PDF 失败:', e)
+    ElMessage.error('预览 PDF 报告失败，请稍后重试')
+  } finally {
+    previewingPdf.value = false
+  }
+}
+
 // ============ 工具方法 ============
 
 const getStatusBadgeClass = (s) => ({
   'WAITING': 'badge-warning',
   'COMPLETED': 'badge-success',
-  'CONFIRMED': 'badge-info'
+  'CONFIRMED': 'badge-primary'
 }[s] || 'badge-info')
 
 const formatStatus = (s) => ({

@@ -29,7 +29,7 @@
           @click="navigate"
           :class="[
             'menu-item',
-            isActive ? 'active' : ''
+            isActive && router.currentRoute.value.path === item.path ? 'active' : ''
           ]"
         >
           <component :is="item.icon" class="w-5 h-5" />

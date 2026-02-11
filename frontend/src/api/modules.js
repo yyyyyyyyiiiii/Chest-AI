@@ -47,6 +47,18 @@ export const taskApi = {
   // 删除任务
   delete(id) {
     return api.delete(`/task/${id}`)
+  },
+
+  // 导出诊断报告 PDF（返回 blob 数据）
+  exportPdf(id) {
+    return api.get(`/task/${id}/export-pdf`, {
+      responseType: 'blob'
+    })
+  },
+
+  // 获取诊断报告 PDF 预览 URL（用于 KKFileView）
+  getPreviewUrl(id) {
+    return api.get(`/task/${id}/preview-pdf`)
   }
 }
 

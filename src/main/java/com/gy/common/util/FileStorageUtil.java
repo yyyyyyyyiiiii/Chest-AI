@@ -3,9 +3,9 @@ package com.gy.common.util;
 import com.gy.common.exception.BusinessException;
 import com.gy.common.result.ResultCode;
 import com.gy.storage.StorageStrategy;
-import jakarta.annotation.Resource;
-import lombok.RequiredArgsConstructor;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,16 +20,45 @@ import java.util.UUID;
  * 提供统一的文件操作接口，业务代码无需关心底层存储实现（本地、OSS、COS、RustFS等）
  * 自动根据配置文件中的 storage.type 选择对应的存储策略
  * </p>
+ * <p>
+ * 使用方式：FileStorageUtil.upload(file, "medical")
+ * 无需注入，直接调用静态方法
+ * </p>
  *
  * @author gy
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class FileStorageUtil {
 
-    @Resource
-    private StorageStrategy storageStrategy;
+    // ========== 静态实例持有器 ==========
+    private static StorageStrategy staticStorageStrategy;
+    private static String staticUrl;
+    
+    // ========== 实例字段（用于Spring注入）==========
+    private final StorageStrategy storageStrategy;
+    
+    @Value("${storage.remote.url:}")
+    private String url;
+
+    /**
+     * 构造器注入 StorageStrategy
+     */
+    public FileStorageUtil(StorageStrategy storageStrategy) {
+        this.storageStrategy = storageStrategy;
+    }
+
+    /**
+     * Bean 创建完成后，将实例赋值给静态变量
+     */
+    @PostConstruct
+    public void init() {
+        FileStorageUtil.staticStorageStrategy = this.storageStrategy;
+        FileStorageUtil.staticUrl = this.url;
+        log.info("FileStorageUtil 初始化完成，存储类型: {}", storageStrategy.getType());
+    }
+
+    // ========== 静态工具方法 ==========
 
     /**
      * 生成文件存储路径
@@ -42,7 +71,7 @@ public class FileStorageUtil {
      * @param fileName   原始文件名
      * @return 存储路径
      */
-    public String generateFilePath(String moduleName, String fileName) {
+    public static String generateFilePath(String moduleName, String fileName) {
         // 获取文件扩展名
         String extension = "";
         int dotIndex = fileName.lastIndexOf('.');
@@ -69,18 +98,21 @@ public class FileStorageUtil {
      * @return 文件的完整访问 URL
      * @throws BusinessException 上传失败时抛出
      */
-    public String upload(MultipartFile file, String moduleName) {
+    public static String upload(MultipartFile file, String moduleName) {
+        checkInitialized();
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ResultCode.FILE_IS_EMPTY);
         }
 
         try {
+            if(file.getOriginalFilename() == null || file.getOriginalFilename().isEmpty())
+                throw new BusinessException("文件名不能为空");
             String filePath = generateFilePath(moduleName, file.getOriginalFilename());
-            String url = storageStrategy.upload(file, filePath);
-            log.info("文件上传成功 [type={}]: {}", storageStrategy.getType(), url);
+            String url = staticStorageStrategy.upload(file, filePath);
+            log.info("文件上传成功 [type={}]: {}", staticStorageStrategy.getType(), url);
             return url;
         } catch (Exception e) {
-            log.error("文件上传失败 [type={}]: {}", storageStrategy.getType(), e.getMessage(), e);
+            log.error("文件上传失败 [type={}]: {}", staticStorageStrategy.getType(), e.getMessage(), e);
             throw new BusinessException("文件上传失败: " + e.getMessage());
         }
     }
@@ -93,17 +125,42 @@ public class FileStorageUtil {
      * @return 文件的完整访问 URL
      * @throws BusinessException 上传失败时抛出
      */
-    public String uploadWithPath(MultipartFile file, String filePath) {
+    public static String uploadWithPath(MultipartFile file, String filePath) {
+        checkInitialized();
         if (file == null || file.isEmpty()) {
             throw new BusinessException(ResultCode.FILE_IS_EMPTY);
         }
 
         try {
-            String url = storageStrategy.upload(file, filePath);
-            log.info("文件上传成功 [type={}]: {}", storageStrategy.getType(), url);
+            String url = staticStorageStrategy.upload(file, filePath);
+            log.info("文件上传成功 [type={}]: {}", staticStorageStrategy.getType(), url);
             return url;
         } catch (Exception e) {
-            log.error("文件上传失败 [type={}]: {}", storageStrategy.getType(), e.getMessage(), e);
+            log.error("文件上传失败 [type={}]: {}", staticStorageStrategy.getType(), e.getMessage(), e);
+            throw new BusinessException("文件上传失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 上传字节数组
+     *
+     * @param data     字节数组
+     * @param filePath 存储路径
+     * @param contentType 内容类型
+     * @return 文件的完整访问 URL
+     */
+    public static String uploadBytes(byte[] data, String filePath, String contentType) {
+        checkInitialized();
+        if (data == null || data.length == 0) {
+            throw new BusinessException("文件数据不能为空");
+        }
+
+        try {
+            String url = staticStorageStrategy.uploadBytes(data, filePath, contentType);
+            log.info("字节数组上传成功 [type={}]: {}", staticStorageStrategy.getType(), url);
+            return url;
+        } catch (Exception e) {
+            log.error("字节数组上传失败 [type={}]: {}", staticStorageStrategy.getType(), e.getMessage(), e);
             throw new BusinessException("文件上传失败: " + e.getMessage());
         }
     }
@@ -114,17 +171,18 @@ public class FileStorageUtil {
      * @param filePath 文件存储路径（相对路径）
      * @throws BusinessException 删除失败时抛出
      */
-    public void delete(String filePath) {
+    public static void delete(String filePath) {
+        checkInitialized();
         if (filePath == null || filePath.trim().isEmpty()) {
             log.warn("删除文件失败：文件路径为空");
             return;
         }
 
         try {
-            storageStrategy.delete(filePath);
-            log.info("文件删除成功 [type={}]: {}", storageStrategy.getType(), filePath);
+            staticStorageStrategy.delete(filePath);
+            log.info("文件删除成功 [type={}]: {}", staticStorageStrategy.getType(), filePath);
         } catch (Exception e) {
-            log.error("文件删除失败 [type={}]: {}", storageStrategy.getType(), e.getMessage(), e);
+            log.error("文件删除失败 [type={}]: {}", staticStorageStrategy.getType(), e.getMessage(), e);
             throw new BusinessException("文件删除失败: " + e.getMessage());
         }
     }
@@ -139,18 +197,19 @@ public class FileStorageUtil {
      * @param filePath 文件路径或文件名
      * @return 完整的访问 URL
      */
-    public String getUrl(String filePath) {
+    public static String getUrl(String filePath) {
+        checkInitialized();
         if (filePath == null || filePath.trim().isEmpty()) {
             return null;
         }
 
-        // 如果已经是完整 URL，直接返回
+        // 如果 URL，直接返回
         if (filePath.startsWith("http://") || filePath.startsWith("https://")) {
             return filePath;
         }
 
         // 根据不同存储类型构建 URL
-        return storageStrategy.getUrl(filePath);
+        return staticStorageStrategy.getUrl(filePath);
     }
 
     /**
@@ -160,17 +219,18 @@ public class FileStorageUtil {
      * @return 文件输入流
      * @throws BusinessException 下载失败时抛出
      */
-    public InputStream download(String filePath) {
+    public static InputStream download(String filePath) {
+        checkInitialized();
         if (filePath == null || filePath.trim().isEmpty()) {
             throw new BusinessException("文件路径不能为空");
         }
 
         try {
-            InputStream inputStream = storageStrategy.download(filePath);
-            log.info("文件下载成功 [type={}]: {}", storageStrategy.getType(), filePath);
+            InputStream inputStream = staticStorageStrategy.download(filePath);
+            log.info("文件下载成功 [type={}]: {}", staticStorageStrategy.getType(), filePath);
             return inputStream;
         } catch (Exception e) {
-            log.error("文件下载失败 [type={}]: {}", storageStrategy.getType(), e.getMessage(), e);
+            log.error("文件下载失败 [type={}]: {}", staticStorageStrategy.getType(), e.getMessage(), e);
             throw new BusinessException("文件下载失败: " + e.getMessage());
         }
     }
@@ -181,7 +241,7 @@ public class FileStorageUtil {
      * @param fileName 文件名
      * @return 扩展名（不含点号），如：jpg, png
      */
-    public String getExtension(String fileName) {
+    public static String getExtension(String fileName) {
         if (fileName == null || fileName.lastIndexOf('.') == -1) {
             return "";
         }
@@ -194,7 +254,7 @@ public class FileStorageUtil {
      * @param fileName 文件名
      * @return true 如果是图片文件
      */
-    public boolean isImage(String fileName) {
+    public static boolean isImage(String fileName) {
         String ext = getExtension(fileName);
         return "jpg".equals(ext) || "jpeg".equals(ext) || "png".equals(ext)
                 || "gif".equals(ext) || "bmp".equals(ext) || "webp".equals(ext);
@@ -206,7 +266,7 @@ public class FileStorageUtil {
      * @param fileName 文件名
      * @return true 如果是 DICOM 文件
      */
-    public boolean isDicom(String fileName) {
+    public static boolean isDicom(String fileName) {
         String ext = getExtension(fileName);
         return "dcm".equals(ext) || "dicom".equals(ext);
     }
@@ -216,7 +276,33 @@ public class FileStorageUtil {
      *
      * @return 存储类型标识
      */
-    public String getStorageType() {
-        return storageStrategy.getType();
+    public static String getStorageType() {
+        checkInitialized();
+        return staticStorageStrategy.getType();
+    }
+
+    /**
+     * 获取预览地址（KKFileView）
+     *
+     * @param fileUrl 文件访问URL
+     * @return KKFileView预览地址
+     */
+    public static String getPreviewUrl(String fileUrl) {
+        if (fileUrl == null || fileUrl.trim().isEmpty()) {
+            return null;
+        }
+        // KKFileView 在线预览地址格式：http://ip:port/onlinePreview?url=Base64编码后的文件地址
+        String baseUrl = (staticUrl != null ? staticUrl : "http://localhost") + ":8012";
+        String encodedUrl = java.util.Base64.getEncoder().encodeToString(fileUrl.getBytes());
+        return baseUrl + "/onlinePreview?url=" + encodedUrl;
+    }
+
+    /**
+     * 检查是否已初始化
+     */
+    private static void checkInitialized() {
+        if (staticStorageStrategy == null) {
+            throw new IllegalStateException("FileStorageUtil 尚未初始化，请确保 Spring 容器已启动");
+        }
     }
 }
