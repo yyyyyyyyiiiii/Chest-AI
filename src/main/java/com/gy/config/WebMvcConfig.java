@@ -54,18 +54,20 @@ public class WebMvcConfig implements WebMvcConfigurer {
      */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // JWT 认证拦截器
+        // JWT + Sa-Token 认证拦截器（双认证）
+        // 注意：所有路径都已包含 /api 前缀（context-path）
         registry.addInterceptor(jwtAuthInterceptor)
                 .addPathPatterns("/**")
-                .excludePathPatterns("/user/login")
+                .excludePathPatterns("/api/user/login")
+                .excludePathPatterns("/api/user/logout")
+                .excludePathPatterns("/api/user/register")
+                .excludePathPatterns("/api/user/captcha")
                 .excludePathPatterns("/doc.html")
                 .excludePathPatterns("/swagger-resources/**")
                 .excludePathPatterns("/v3/api-docs/**")
                 .excludePathPatterns("/webjars/**")
                 .excludePathPatterns("/favicon.ico")
-                .excludePathPatterns("/uploads/**")
-                .excludePathPatterns("/file/**")
-                .excludePathPatterns("/task/**");
+                .excludePathPatterns("/uploads/**");
     }
 
 

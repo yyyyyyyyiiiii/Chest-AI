@@ -13,6 +13,7 @@ public class UserContext {
 
     private static final ThreadLocal<Long> USER_ID_HOLDER = new ThreadLocal<>();
     private static final ThreadLocal<String> USERNAME_HOLDER = new ThreadLocal<>();
+    private static final ThreadLocal<String> ROLE_HOLDER = new ThreadLocal<>();
 
     /**
      * 设置当前用户ID
@@ -59,11 +60,31 @@ public class UserContext {
     }
 
     /**
+     * 设置当前用户角色
+     *
+     * @param role 角色
+     */
+    public static void setCurrentRole(String role) {
+        ROLE_HOLDER.set(role);
+    }
+
+    /**
+     * 获取当前用户角色
+     *
+     * @return 当前用户角色
+     */
+    public static String getCurrentRole() {
+        String role = ROLE_HOLDER.get();
+        return role != null ? role : "USER";
+    }
+
+    /**
      * 清除当前线程的用户信息（请求结束时调用，防止内存泄漏）
      */
     public static void clear() {
         USER_ID_HOLDER.remove();
         USERNAME_HOLDER.remove();
+        ROLE_HOLDER.remove();
     }
 
     /**

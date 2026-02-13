@@ -283,10 +283,27 @@
             :disabled="task.status === 'CONFIRMED'"
           ></textarea>
           
+          <div class="flex gap-2 mt-3">
+            <button 
+              class="btn-secondary flex-1 text-sm py-2"
+              :disabled="aiAnalyzing || task.status === 'WAITING' || task.status === 'CONFIRMED'"
+              @click="aiAnalyze"
+            >
+              <svg v-if="aiAnalyzing" class="w-4 h-4 animate-spin mr-2 inline-block" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+              </svg>
+              <svg v-else class="w-4 h-4 mr-2 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+              </svg>
+              {{ aiAnalyzing ? '分析中...' : 'AI 一键分析' }}
+            </button>
+          </div>
+          
           <div class="flex gap-3 mt-4">
             <button 
               class="btn-primary flex-1" 
-              :disabled="task.status === 'CONFIRMED' || confirming || task.status === 'WAITING'"
+              :disabled="task.status === 'CONFIRMED' || confirming"
               @click="confirmDiagnosis"
             >
               <svg v-if="confirming" class="w-4 h-4 animate-spin mr-2 inline-block" fill="none" viewBox="0 0 24 24">
@@ -340,6 +357,7 @@ const doctorNotes = ref('')
 const confirming = ref(false)
 const exportingPdf = ref(false)
 const previewingPdf = ref(false)
+const aiAnalyzing = ref(false)
 
 // ============ 视图状态 ============
 const zoom = ref(1)           // 缩放比例
@@ -630,6 +648,12 @@ const startDiagnose = async () => {
 const confirmDiagnosis = async () => {
   if (confirming.value) return
 
+  // 验证是否已完成 AI 诊断
+  if (!task.value?.aiJson) {
+    ElMessage.error('请先进行 AI 诊断')
+    return
+  }
+
   // 验证是否输入了医生评论
   if (!doctorNotes.value || doctorNotes.value.trim() === '') {
     ElMessage.warning('请输入医生诊断意见')
@@ -715,6 +739,34 @@ const previewPdf = async () => {
     ElMessage.error('预览 PDF 报告失败，请稍后重试')
   } finally {
     previewingPdf.value = false
+  }
+}
+
+// AI 一键分析
+const aiAnalyze = async () => {
+  if (!task.value?.aiJson) {
+    ElMessage.warning('请先完成 AI 诊断')
+    return
+  }
+
+  if (aiAnalyzing.value) return
+
+  aiAnalyzing.value = true
+  try {
+    const response = await taskApi.aiAnalyze(task.value.id)
+    const result = response.data?.result || response.result
+
+    if (result) {
+      doctorNotes.value = result
+      ElMessage.success('AI 分析完成')
+    } else {
+      ElMessage.warning('AI 分析无返回结果')
+    }
+  } catch (e) {
+    console.error('AI 分析失败:', e)
+    ElMessage.error('AI 分析失败，请稍后重试')
+  } finally {
+    aiAnalyzing.value = false
   }
 }
 

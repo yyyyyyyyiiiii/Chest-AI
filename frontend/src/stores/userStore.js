@@ -106,6 +106,20 @@ export const useUserStore = defineStore('user', () => {
     return roleMap[currentUser.value?.role] || currentUser.value?.role || 'User'
   }
 
+  /**
+   * 检查是否为管理员
+   */
+  function isAdmin() {
+    return currentUser.value?.role === 'ADMIN'
+  }
+
+  /**
+   * 检查是否有指定角色
+   */
+  function hasRole(role) {
+    return currentUser.value?.role === role
+  }
+
   return {
     // State
     currentUser,
@@ -118,6 +132,8 @@ export const useUserStore = defineStore('user', () => {
     fetchCurrentUser,
     getDisplayName,
     getInitials,
-    getRoleLabel
+    getRoleLabel,
+    isAdmin,
+    hasRole
   }
 })

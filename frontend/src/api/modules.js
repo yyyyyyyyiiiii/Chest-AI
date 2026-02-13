@@ -59,6 +59,11 @@ export const taskApi = {
   // 获取诊断报告 PDF 预览 URL（用于 KKFileView）
   getPreviewUrl(id) {
     return api.get(`/task/${id}/preview-pdf`)
+  },
+
+  // AI 一键分析（调用 Coze 工作流）
+  aiAnalyze(id) {
+    return api.post(`/task/${id}/ai-analyze`)
   }
 }
 
@@ -113,6 +118,66 @@ export const userApi = {
   // 用户登录
   login(credentials) {
     return api.post('/user/login', credentials)
+  },
+
+  // 用户注册
+  register(data) {
+    return api.post('/user/register', data)
+  },
+
+  // 获取验证码
+  getCaptcha() {
+    return api.get('/user/captcha')
+  },
+
+  // 用户登出
+  logout() {
+    return api.post('/user/logout')
+  },
+
+  // 获取所有用户列表
+  getAllUsers() {
+    return api.get('/user/list')
+  },
+
+  // 获取在线用户列表
+  getOnlineUsers() {
+    return api.get('/user/online')
+  },
+
+  // 检查用户是否在线
+  checkUserOnline(userId) {
+    return api.get(`/user/online/${userId}`)
+  },
+
+  // 踢人下线（管理员）
+  kickoutUser(userId) {
+    return api.post(`/user/kickout/${userId}`)
+  },
+
+  // 更新用户权限（管理员）
+  updateUserRole(userId, role) {
+    return api.put(`/user/${userId}/role`, { role })
+  },
+
+  // 新增用户
+  createUser(data) {
+    return api.post('/user', data)
+  },
+
+  // 更新用户
+  updateUser(data) {
+    return api.put('/user', data)
+  },
+
+  // 删除用户
+  deleteUser(id) {
+    return api.delete(`/user/${id}`)
+  },
+
+  // 批量删除用户
+  deleteUsers(ids) {
+    return api.delete('/user/batch', { data: ids })
   }
 }
 

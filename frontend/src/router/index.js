@@ -50,7 +50,13 @@ const routes = [
         path: 'log',
         name: 'Log',
         component: () => import('@/views/Log.vue'),
-        meta: { title: '系统日志', icon: 'document' }
+        meta: { title: '系统日志', icon: 'document', requiredRole: 'ADMIN' }
+      },
+      {
+        path: 'users',
+        name: 'Users',
+        component: () => import('@/views/UserManagement.vue'),
+        meta: { title: '用户管理', icon: 'users', requiredRole: 'ADMIN' }
       }
     ]
   },
@@ -76,16 +82,20 @@ const router = createRouter({
 // 路由守卫
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
-  
+
   // 不需要登录的页面
   const publicPages = ['/login']
   const authRequired = !publicPages.includes(to.path)
-  
+
   if (authRequired && !userStore.isLoggedIn()) {
     // 需要登录但未登录，重定向到登录页
     next('/login')
   } else if (to.path === '/login' && userStore.isLoggedIn()) {
     // 已登录用户访问登录页，重定向到仪表盘
+    next('/dashboard')
+  } else if (to.meta.requiredRole && !userStore.hasRole(to.meta.requiredRole)) {
+    // 需要特定角色但没有该角色，重定向到仪表盘
+    console.warn(`权限不足: 需要 ${to.meta.requiredRole} 角色`)
     next('/dashboard')
   } else {
     next()

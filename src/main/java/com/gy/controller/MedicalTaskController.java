@@ -9,9 +9,11 @@ import com.gy.common.result.ResultCode;
 import com.gy.common.util.FileStorageUtil;
 import com.gy.common.util.PdfReportUtil;
 import com.gy.entity.MedicalTask;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gy.entity.SysFile;
 import com.gy.model.qo.PredictQO;
 import com.gy.model.vo.PredictVO;
+import com.gy.service.CozeService;
 import com.gy.service.MedicalTaskService;
 import com.gy.service.SysFileService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,6 +56,12 @@ public class MedicalTaskController {
 
     @Resource
     private StringRedisTemplate stringRedisTemplate;
+
+    @Resource
+    private CozeService cozeService;
+
+    @Resource
+    private ObjectMapper objectMapper;
 
     // Redis 缓存键前缀
     private static final String PDF_PREVIEW_CACHE_KEY = "pdf:preview:";
@@ -315,5 +323,53 @@ public class MedicalTaskController {
         log.info("诊断报告PDF上传成功, 任务编号: {}, URL: {}, 预览地址: {}", task.getTaskNo(), fileUrl, previewUrl);
 
         return Map.of("url", previewUrl);
+    }
+
+    /**
+     * AI 一键分析（调用 Coze 工作流）
+     */
+    @Operation(summary = "AI一键分析")
+    @PostMapping("/{id}/ai-analyze")
+    @OperationLog(module = "诊断中心", action = "AI一键分析")
+    public Map<String, String> aiAnalyze(@PathVariable Long id) {
+        log.info("AI一键分析，任务ID: {}", id);
+
+        // 查询任务详情
+        MedicalTask task = medicalTaskService.getById(id);
+        if (task == null) {
+            throw new BusinessException(ResultCode.TASK_NOT_EXIST);
+        }
+
+        // 检查是否有AI诊断结果
+        if (task.getAiJson() == null) {
+            throw new BusinessException(400, "请先完成AI诊断");
+        }
+
+        // 查询文件信息
+        String imageUrl = null;
+        if (task.getFileId() != null) {
+            SysFile fileInfo = sysFileService.getById(task.getFileId());
+            if (fileInfo != null) {
+                imageUrl = fileInfo.getFileUrl();
+            }
+        }
+
+        // 调用 Coze 工作流
+        // 将 aiJson 对象转换为标准 JSON 字符串
+        String aiJsonStr;
+        try {
+            if (task.getAiJson() != null) {
+                aiJsonStr = objectMapper.writeValueAsString(task.getAiJson());
+            } else {
+                aiJsonStr = null;
+            }
+        } catch (Exception e) {
+            throw new BusinessException(500, "AI诊断数据格式错误");
+        }
+        String result = cozeService.runWorkflow(aiJsonStr, imageUrl);
+
+        log.info("AI一键分析完成，任务ID: {}, 结果: {}", id, result);
+
+        return Map.of("result", result);
     }
 }

@@ -19,7 +19,7 @@
     <!-- 菜单列表 -->
     <nav class="flex-1 p-4 space-y-2">
       <router-link
-        v-for="item in menuItems"
+        v-for="item in filteredMenuItems"
         :key="item.path"
         :to="item.path"
         custom
@@ -241,6 +241,14 @@ const LogIcon = {
   }
 }
 
+const UsersIcon = {
+  render() {
+    return h('svg', { fill: 'none', viewBox: '0 0 24 24', stroke: 'currentColor', 'stroke-width': '2' }, [
+      h('path', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round', d: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' })
+    ])
+  }
+}
+
 // 获取badge值（处理computed和普通对象）
 const getBadge = (item) => {
   if (!item.badge) return null
@@ -252,7 +260,7 @@ const getBadge = (item) => {
   return item.badge
 }
 
-// 菜单配置
+// 菜单配置（带权限控制）
 const menuItems = [
   {
     path: '/dashboard',
@@ -275,7 +283,14 @@ const menuItems = [
   {
     path: '/dashboard/log',
     label: '系统日志',
-    icon: LogIcon
+    icon: LogIcon,
+    requiredRole: 'ADMIN'  // 仅管理员可见
+  },
+  {
+    path: '/dashboard/users',
+    label: '用户管理',
+    icon: UsersIcon,
+    requiredRole: 'ADMIN'  // 仅管理员可见
   },
   {
     path: '/dashboard/settings',
@@ -283,6 +298,16 @@ const menuItems = [
     icon: SettingsIcon
   }
 ]
+
+// 过滤后的菜单（根据权限）
+const filteredMenuItems = computed(() => {
+  return menuItems.filter(item => {
+    // 如果没有设置 requiredRole，则所有人可见
+    if (!item.requiredRole) return true
+    // 检查用户是否有指定角色
+    return userStore.hasRole(item.requiredRole)
+  })
+})
 </script>
 
 <style scoped>

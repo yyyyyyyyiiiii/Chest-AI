@@ -46,11 +46,12 @@
           </div>
         </div>
         <h1 class="logo-title">胸片AI诊断系统</h1>
-        <p class="logo-subtitle">智能影像分析平台</p>
+        <p class="logo-subtitle">{{ isRegister ? '新用户注册' : '智能影像分析平台' }}</p>
       </div>
 
-      <!-- 表单区域 -->
+      <!-- 登录表单 -->
       <el-form 
+        v-if="!isRegister"
         class="login-form" 
         :model="loginForm" 
         @submit.prevent="handleLogin"
@@ -97,6 +98,129 @@
             {{ loading ? '登录中...' : '登录系统' }}
           </el-button>
         </el-form-item>
+
+        <!-- 切换到注册 -->
+        <el-form-item class="switch-item">
+          <span class="switch-text">
+            还没有账号？<a @click="switchToRegister" class="switch-link">立即注册</a>
+          </span>
+        </el-form-item>
+      </el-form>
+
+      <!-- 注册表单 -->
+      <el-form 
+        v-else
+        class="login-form" 
+        :model="registerForm" 
+        @submit.prevent="handleRegister"
+      >
+        <!-- 用户名输入框 -->
+        <el-form-item>
+          <el-input
+            v-model="registerForm.username"
+            placeholder="请输入用户名"
+            size="large"
+            clearable
+          >
+            <template #prefix>
+              <el-icon class="input-prefix-icon"><User /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 真实姓名输入框 -->
+        <el-form-item>
+          <el-input
+            v-model="registerForm.realName"
+            placeholder="请输入真实姓名"
+            size="large"
+            clearable
+          >
+            <template #prefix>
+              <el-icon class="input-prefix-icon"><UserFilled /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 密码输入框 -->
+        <el-form-item>
+          <el-input
+            v-model="registerForm.password"
+            type="password"
+            placeholder="请输入密码（6-20位）"
+            size="large"
+            show-password
+            clearable
+          >
+            <template #prefix>
+              <el-icon class="input-prefix-icon"><Lock /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 确认密码输入框 -->
+        <el-form-item>
+          <el-input
+            v-model="registerForm.confirmPassword"
+            type="password"
+            placeholder="请再次输入密码"
+            size="large"
+            show-password
+            clearable
+          >
+            <template #prefix>
+              <el-icon class="input-prefix-icon"><Lock /></el-icon>
+            </template>
+          </el-input>
+        </el-form-item>
+
+        <!-- 验证码输入框 -->
+        <el-form-item class="captcha-item">
+          <div class="captcha-wrapper">
+            <el-input
+              v-model="registerForm.captchaCode"
+              placeholder="请输入验证码"
+              size="large"
+              clearable
+              class="captcha-input"
+            >
+              <template #prefix>
+                <el-icon class="input-prefix-icon"><Key /></el-icon>
+              </template>
+            </el-input>
+            <img 
+              :src="captchaImage" 
+              class="captcha-image" 
+              @click="refreshCaptcha"
+              title="点击刷新验证码"
+              alt="验证码"
+              v-if="captchaImage"
+            />
+            <div v-else class="captcha-loading" @click="refreshCaptcha">
+              点击获取
+            </div>
+          </div>
+        </el-form-item>
+
+        <!-- 注册按钮 -->
+        <el-form-item class="button-item">
+          <el-button
+            type="primary"
+            size="large"
+            class="login-button"
+            :loading="loading"
+            @click="handleRegister"
+          >
+            {{ loading ? '注册中...' : '立即注册' }}
+          </el-button>
+        </el-form-item>
+
+        <!-- 切换到登录 -->
+        <el-form-item class="switch-item">
+          <span class="switch-text">
+            已有账号？<a @click="switchToLogin" class="switch-link">立即登录</a>
+          </span>
+        </el-form-item>
       </el-form>
 
       <!-- 底部授权文本 -->
@@ -108,14 +232,18 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { User, Lock } from '@element-plus/icons-vue'
+import { User, Lock, UserFilled, Key } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/userStore'
+import { userApi } from '@/api/modules'
 
 const router = useRouter()
 const userStore = useUserStore()
+
+// 登录/注册切换状态
+const isRegister = ref(false)
 
 // 登录表单数据
 const loginForm = reactive({
@@ -123,8 +251,54 @@ const loginForm = reactive({
   password: ''
 })
 
-// 登录状态
+// 注册表单数据
+const registerForm = reactive({
+  username: '',
+  realName: '',
+  password: '',
+  confirmPassword: '',
+  captchaCode: '',
+  captchaKey: ''
+})
+
+// 验证码图片 base64
+const captchaImage = ref('')
+
+// 登录/注册状态
 const loading = ref(false)
+
+// 切换到注册
+const switchToRegister = () => {
+  isRegister.value = true
+  // 自动获取验证码
+  refreshCaptcha()
+}
+
+// 切换到登录
+const switchToLogin = () => {
+  isRegister.value = false
+  // 清空注册表单
+  registerForm.username = ''
+  registerForm.realName = ''
+  registerForm.password = ''
+  registerForm.confirmPassword = ''
+  registerForm.captchaCode = ''
+  registerForm.captchaKey = ''
+  captchaImage.value = ''
+}
+
+// 刷新验证码
+const refreshCaptcha = async () => {
+  try {
+    const response = await userApi.getCaptcha()
+    registerForm.captchaKey = response.data.captchaKey
+    captchaImage.value = response.data.captchaImage  // base64 图片数据
+  } catch (error) {
+    console.error('获取验证码失败:', error)
+    ElMessage.error('获取验证码失败，请重试')
+    captchaImage.value = ''
+  }
+}
 
 // 处理登录
 const handleLogin = async () => {
@@ -144,39 +318,96 @@ const handleLogin = async () => {
     router.push('/dashboard')
   } catch (error: any) {
     console.error('登录失败:', error)
-    console.log('错误对象详情:', {
-      code: error.code,
-      message: error.message,
-      response: error.response,
-      request: error.request,
-      config: error.config
-    })
     
-    // 更精确的错误类型判断
     if (!error.response) {
-      // 网络错误（后端服务未启动或网络问题）
       if (error.code === 'ERR_NETWORK' || 
           error.message?.includes('Network Error') || 
-          error.message?.includes('ECONNREFUSED') ||
-          error.message?.includes('connect ECONNREFUSED')) {
+          error.message?.includes('ECONNREFUSED')) {
         ElMessage.error('无法连接到服务器，请检查后端服务是否启动')
       } else {
         ElMessage.error(`网络错误: ${error.message || '未知网络问题'}`)
       }
     } else if (error.response.status === 401) {
-      // 认证失败
       ElMessage.error('用户名或密码错误')
     } else if (error.response.data?.msg) {
-      // 后端返回的具体错误信息
       ElMessage.error(error.response.data.msg)
     } else {
-      // 其他HTTP错误
       ElMessage.error(`请求失败: ${error.response.status} ${error.response.statusText}`)
     }
   } finally {
     loading.value = false
   }
 }
+
+// 处理注册
+const handleRegister = async () => {
+  // 表单验证
+  if (!registerForm.username.trim()) {
+    ElMessage.warning('请输入用户名')
+    return
+  }
+  if (registerForm.username.length < 3 || registerForm.username.length > 20) {
+    ElMessage.warning('用户名长度必须在3-20个字符之间')
+    return
+  }
+  if (!registerForm.realName.trim()) {
+    ElMessage.warning('请输入真实姓名')
+    return
+  }
+  if (!registerForm.password) {
+    ElMessage.warning('请输入密码')
+    return
+  }
+  if (registerForm.password.length < 6 || registerForm.password.length > 20) {
+    ElMessage.warning('密码长度必须在6-20个字符之间')
+    return
+  }
+  if (registerForm.password !== registerForm.confirmPassword) {
+    ElMessage.warning('两次输入的密码不一致')
+    return
+  }
+  if (!registerForm.captchaCode) {
+    ElMessage.warning('请输入验证码')
+    return
+  }
+  
+  loading.value = true
+  try {
+    await userApi.register({
+      username: registerForm.username,
+      realName: registerForm.realName,
+      password: registerForm.password,
+      confirmPassword: registerForm.confirmPassword,
+      captchaCode: registerForm.captchaCode,
+      captchaKey: registerForm.captchaKey
+    })
+    
+    ElMessage.success('注册成功，请使用新账号登录')
+    // 切换到登录页
+    switchToLogin()
+  } catch (error: any) {
+    console.error('注册失败:', error)
+    
+    if (error.response?.data?.msg) {
+      ElMessage.error(error.response.data.msg)
+    } else if (error.message) {
+      ElMessage.error(error.message)
+    } else {
+      ElMessage.error('注册失败，请重试')
+    }
+    // 刷新验证码
+    refreshCaptcha()
+  } finally {
+    loading.value = false
+  }
+}
+
+// 页面加载时获取验证码（如果在注册页）
+onMounted(() => {
+  if (isRegister.value) {
+    refreshCaptcha()
+  }
+})
 </script>
 
 <style scoped>
@@ -422,6 +653,62 @@ const handleLogin = async () => {
 }
 
 /* ======================================== */
+/* 验证码样式 */
+/* ======================================== */
+.captcha-item {
+  margin-bottom: 12px;
+}
+
+.captcha-wrapper {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.captcha-input {
+  flex: 1;
+}
+
+.captcha-image {
+  width: 120px;
+  height: 50px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  object-fit: cover;
+}
+
+.captcha-image:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+}
+
+.captcha-image:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.25);
+}
+
+.captcha-loading {
+  width: 120px;
+  height: 50px;
+  background: linear-gradient(135deg, #475569 0%, #64748b 100%);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.captcha-loading:hover {
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  color: #ffffff;
+}
+
+/* ======================================== */
 /* 登录按钮 */
 /* ======================================== */
 .button-item {
@@ -460,6 +747,33 @@ const handleLogin = async () => {
     0 2px 8px rgba(59, 130, 246, 0.25),
     0 0 0 1px rgba(255, 255, 255, 0.05) inset;
   transform: translateY(0);
+}
+
+/* ======================================== */
+/* 切换登录/注册 */
+/* ======================================== */
+.switch-item {
+  margin-top: 16px;
+  margin-bottom: 0;
+}
+
+.switch-text {
+  display: block;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+.switch-link {
+  color: #3b82f6;
+  cursor: pointer;
+  font-weight: 500;
+  transition: color 0.3s ease;
+}
+
+.switch-link:hover {
+  color: #60a5fa;
+  text-decoration: underline;
 }
 
 /* ======================================== */
@@ -523,6 +837,19 @@ const handleLogin = async () => {
   
   .logo-subtitle {
     font-size: 12px;
+  }
+  
+  .captcha-wrapper {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .captcha-input {
+    width: 100%;
+  }
+  
+  .captcha-code {
+    width: 100%;
   }
 }
 
