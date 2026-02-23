@@ -38,8 +38,29 @@ build/
 ### VS Code ###
 .vscode/
 
-### Mac OS ###
-.DS_Store
+# ========================
+# 项目无关文件
+# ========================
+
+# 论文相关
+论文初稿/
+output/
+
+# YOLO训练结果
+yolov8s_vindr_service_result/
+
+# 工具缓存
+.minimax/
+.vite/
+.ruff_cache/
+
+# 部署配置
+deploy/
+
+# OpenCode技能
+skills/
+.opencode-skills.json
+.skills.md
 /frontend/node_modules/.bin/autoprefixer
 /frontend/node_modules/.bin/autoprefixer.cmd
 /frontend/node_modules/.bin/autoprefixer.ps1
@@ -16748,3 +16769,35 @@ build/
 /frontend/node_modules/zrender/package.README.md
 /frontend/node_modules/zrender/README.md
 /frontend/node_modules/.package-lock.json
+
+# ========================
+# 项目无关文件
+# ========================
+
+# 论文相关
+论文初稿/
+output/
+
+# YOLO训练结果
+yolov8s_vindr_service_result/
+
+# 工具缓存
+.minimax/
+.ruff_cache/
+.vite/
+
+# 部署配置
+deploy/
+
+# OpenCode技能
+skills/
+.opencode-skills.json
+.skills.md
+SKILLS_GUIDE.md
+opencode.json
+
+# 生产配置（不提交）
+application-prod.yml
+
+# 其他无关文件
+CONCURRENCY_OPTIMIZATION.md

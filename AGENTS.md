@@ -221,6 +221,33 @@ return Result.fail("Error message");
 
 ---
 
+## Skills Configuration
+
+This project includes Anthropic skills for enhanced development capabilities.
+
+### Document Processing
+- `/xlsx` - Excel processing
+- `/docx` - Word document processing
+- `/pptx` - PowerPoint creation
+- `/pdf` - PDF generation
+
+### Thesis Writing (论文写作)
+- `/overleaf` - Overleaf/LaTeX 学术论文写作
+- `/thesis-graphics` - 论文图表制作（流程图、架构图、数据图表）
+
+### Development Tools
+- `/skill-creator` - Create custom skills
+- `/mcp-builder` - Build MCP tools
+- `/frontend-design` - UI/UX design assistance
+- `/webapp-testing` - Web application testing
+
+### Skill Storage Location
+Skills are stored in `.opencode/skills/` directory.
+
+See `SKILLS_GUIDE.md` for complete skill documentation.
+
+---
+
 ## Git Workflow
 
 - Create feature branches from `main`
