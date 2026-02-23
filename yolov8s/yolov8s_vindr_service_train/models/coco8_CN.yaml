@@ -1,0 +1,36 @@
+# Ultralytics YOLO 🚀, AGPL-3.0 license
+# COCO8 dataset (first 8 images from COCO train2017) by Ultralytics for HUB https://hub.ultralytics.com
+# Example usage: yolo train data=coco8.yaml
+# parent
+# ├── ultralytics
+# └── datasets
+#     └── coco8  ← downloads here (1 MB)
+
+
+# Train/val/test sets as 1) dir: path/to/imgs, 2) file: path/to/imgs.txt, or 3) list: [path/to/imgs1, path/to/imgs2, ..]
+path: E:\BaiduNetdiskDownload\医疗识别\vinbigdata\vinbigdata\datasets # dataset root dir (leave empty for HUB)
+train: images/train  # train images (relative to 'path') 4 images
+val: images/val  # val images (relative to 'path') 4 images
+test: images/test # images (optional)
+
+# Classes
+names:
+  0: "主动脉增大"
+  1: "肺不张"
+  2: "钙化"
+  3: "心脏肥大"
+  4: "实变"
+  5: "间质性肺疾病"
+  6: "浸润"
+  7: "肺不透明"
+  8: "结节/肿块"
+  9: "其他病变"
+  10: "胸腔积液"
+  11: "胸膜增厚"
+  12: "气胸"
+  13: "肺纤维化"
+
+
+
+# Download script/URL (optional)
+download:

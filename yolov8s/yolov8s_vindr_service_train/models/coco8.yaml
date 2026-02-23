@@ -1,0 +1,36 @@
+# Ultralytics YOLO 🚀, AGPL-3.0 license
+# COCO8 dataset (first 8 images from COCO train2017) by Ultralytics for HUB https://hub.ultralytics.com
+# Example usage: yolo train data=coco8.yaml
+# parent
+# ├── ultralytics
+# └── datasets
+#     └── coco8  ← downloads here (1 MB)
+
+
+# Train/val/test sets as 1) dir: path/to/imgs, 2) file: path/to/imgs.txt, or 3) list: [path/to/imgs1, path/to/imgs2, ..]
+path: ../../datasets # dataset root dir (leave empty for HUB)
+train: images/train  # train images (relative to 'path') 4 images
+val: images/val  # val images (relative to 'path') 4 images
+test: images/test # images (optional)
+
+# Classes
+names:
+  0: "Aortic enlargement"
+  1: "Atelectasis"
+  2: "Calcification"
+  3: "Cardiomegaly"
+  4: "Consolidation"
+  5: "ILD"
+  6: "Infiltration"
+  7: "Lung Opacity"
+  8: "Nodule/Mass"
+  9: "Other lesion"
+  10: "Pleural effusion"
+  11: "Pleural thickening"
+  12: "Pneumothorax"
+  13: "Pulmonary fibrosis"
+
+
+
+# Download script/URL (optional)
+download:

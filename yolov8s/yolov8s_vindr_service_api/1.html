@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChestAI - 诊断演示</title>
+    <!-- 1. 引入样式 -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css" />
+    <!-- 自定义深色样式 -->
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: sans-serif; margin: 0; }
+        .app-container { display: flex; height: 100vh; }
+        
+        /* 侧边栏 */
+        .sidebar { width: 250px; background: #1e293b; padding: 20px; border-right: 1px solid #334155; }
+        .logo { font-size: 24px; font-weight: bold; color: #3b82f6; margin-bottom: 40px; }
+        
+        /* 主内容 */
+        .main { flex: 1; padding: 30px; overflow: auto; }
+        
+        /* 诊断卡片 */
+        .diag-card { background: #1e293b; border-radius: 16px; padding: 20px; display: flex; gap: 30px; }
+        
+        /* 图片区域 (核心) */
+        .image-wrapper { position: relative; display: inline-block; border: 2px solid #334155; border-radius: 8px; overflow: hidden; }
+        .xray-img { display: block; max-height: 600px; max-width: 100%; }
+        
+        /* 动态红框 */
+        .bbox { position: absolute; border: 2px solid; pointer-events: none; }
+        .bbox-label { 
+            position: absolute; top: -22px; left: -2px; 
+            color: white; padding: 2px 6px; font-size: 12px; border-radius: 4px; white-space: nowrap;
+        }
+
+        /* 右侧结果 */
+        .result-panel { flex: 1; }
+        .result-item { background: #334155; padding: 15px; margin-bottom: 10px; border-radius: 8px; border-left: 4px solid; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="app-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="logo">💙 ChestAI</div>
+            <p>Dashboard</p>
+            <p style="color: #3b82f6;">Queue & Cases</p>
+        </div>
+
+        <!-- 主界面 -->
+        <div class="main">
+            <h2 style="margin-bottom: 20px;">AI Diagnosis Result</h2>
+            
+            <div class="diag-card">
+                <!-- 左侧：图片 + 画框 -->
+                <div class="left-col">
+                    <div class="image-wrapper" ref="imgContainer">
+                        <img 
+                            src="https://yolobishe-1393420218.cos.ap-shanghai.myqcloud.com/000d68e42b71d3eac10ccc077aba07c1.jpg" 
+                            class="xray-img" 
+                            ref="imgRef"
+                            @load="onImageLoad"
+                        />
+                        
+                        <!-- 循环生成框 -->
+                        <div v-for="(box, i) in aiData.results" :key="i"
+                             class="bbox"
+                             :style="getBoxStyle(box.box, box.class_id)">
+                            <span class="bbox-label" :style="{background: getColor(box.class_id)}">
+                                {{ box.class_name }} {{ (box.score*100).toFixed(0) }}%
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：列表 -->
+                <div class="result-panel">
+                    <h3>Findings ({{ aiData.count }})</h3>
+                    <div v-for="(box, i) in aiData.results" :key="i" 
+                         class="result-item"
+                         :style="{borderLeftColor: getColor(box.class_id)}">
+                        <div style="font-weight: bold; font-size: 16px;">{{ box.class_name }}</div>
+                        <div style="color: #94a3b8; font-size: 14px;">Confidence: {{ box.score }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 2. 引入 Vue 和 Element Plus (CDN) -->
+<script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+<script src="https://unpkg.com/element-plus"></script>
+
+<script>
+    const { createApp, ref, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const imgRef = ref(null);
+            
+            // 模拟你的后端数据 (假设原图很大 2304x2880)
+            const aiData = ref({
+                image_width: 2304,
+                image_height: 2880,
+                count: 3,
+                results: [
+                    { class_id: 0, class_name: "主动脉增大", score: 0.88, box: [1000, 500, 1500, 1000] },
+                    { class_id: 3, class_name: "心脏肥大", score: 0.92, box: [800, 1200, 1800, 2200] },
+                    { class_id: 10, class_name: "胸腔积液", score: 0.65, box: [200, 2000, 600, 2500] }
+                ]
+            });
+
+            // 颜色池
+            const colors = ['#ef4444', '#22c55e', '#3b82f6', '#eab308', '#a855f7'];
+            const getColor = (id) => colors[id % colors.length];
+
+            // 核心：计算缩放后的坐标
+            const getBoxStyle = (box, id) => {
+                if (!imgRef.value) return {};
+                
+                // 获取当前屏幕上图片的实际显示大小
+                const currentW = imgRef.value.width;
+                const currentH = imgRef.value.height;
+                
+                // 计算比例
+                const scaleX = currentW / aiData.value.image_width;
+                const scaleY = currentH / aiData.value.image_height;
+
+                const [x1, y1, x2, y2] = box;
+
+                return {
+                    left: x1 * scaleX + 'px',
+                    top: y1 * scaleY + 'px',
+                    width: (x2 - x1) * scaleX + 'px',
+                    height: (y2 - y1) * scaleY + 'px',
+                    borderColor: getColor(id)
+                }
+            };
+
+            // 图片加载完成后强制刷新一下，确保坐标对齐
+            const onImageLoad = () => {
+                console.log("Image Loaded, recalculating boxes...");
+            };
+
+            return { aiData, imgRef, getBoxStyle, getColor, onImageLoad };
+        }
+    }).mount('#app');
+</script>
+
+</body>
+</html>
