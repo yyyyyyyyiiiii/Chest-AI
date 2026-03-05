@@ -29,7 +29,9 @@
           @click="navigate"
           :class="[
             'menu-item',
-            isActive && router.currentRoute.value.path === item.path ? 'active' : ''
+            (item.path === '/dashboard' 
+              ? router.currentRoute.value.path === item.path 
+              : router.currentRoute.value.path.startsWith(item.path)) ? 'active' : ''
           ]"
         >
           <component :is="item.icon" class="w-5 h-5" />

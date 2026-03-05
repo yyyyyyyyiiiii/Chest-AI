@@ -23,6 +23,80 @@
       </div>
     </div>
 
+    <!-- 无任务ID时显示引导页面 -->
+    <div v-else-if="!route.params.id" class="flex-1 flex flex-col gap-6 p-6 overflow-auto">
+      <!-- 引导卡片 -->
+      <div class="glass-card p-8 text-center">
+        <svg class="w-20 h-20 text-electric-blue mx-auto mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+        </svg>
+        <h2 class="text-xl font-semibold text-slate-50 mb-2">诊断报告</h2>
+        <p class="text-slate-400 mb-6">选择下方最近的任务查看诊断报告，或前往任务队列选择具体任务</p>
+        
+        <div class="flex justify-center gap-4">
+          <button class="btn-primary px-6 py-2.5" @click="goToQueue">
+            <svg class="w-5 h-5 mr-2 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            前往任务队列
+          </button>
+        </div>
+      </div>
+
+      <!-- 最近诊断列表 -->
+      <div class="glass-card p-5">
+        <h3 class="font-semibold text-slate-50 mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-electric-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          最近诊断 ({{ recentTasks.length }})
+        </h3>
+        
+        <div v-if="recentTasksLoading" class="text-center py-8">
+          <svg class="w-8 h-8 text-electric-blue animate-spin mx-auto" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          <p class="text-slate-400 text-sm mt-2">加载中...</p>
+        </div>
+        
+        <div v-else-if="recentTasks.length === 0" class="text-center py-8">
+          <p class="text-slate-500">暂无诊断记录</p>
+        </div>
+        
+        <div v-else class="space-y-3">
+          <div
+            v-for="task in recentTasks"
+            :key="task.id"
+            class="p-4 rounded-xl border border-white/10 hover:border-electric-blue/50 hover:bg-white/5 cursor-pointer transition-all"
+            @click="goToTask(task.id)"
+          >
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-electric-blue/10 flex items-center justify-center">
+                  <svg class="w-5 h-5 text-electric-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <p class="text-slate-50 font-medium">{{ task.taskNo }}</p>
+                  <p class="text-xs text-slate-500">{{ formatDateTime(task.createTime) }}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-3">
+                <span :class="getStatusBadgeClass(task.status)">
+                  {{ formatStatus(task.status) }}
+                </span>
+                <svg class="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <template v-else-if="task">
       <!-- 左侧：图像预览区 (70%) -->
       <div class="w-[70%] flex flex-col gap-4">
@@ -347,7 +421,7 @@ const viewerContainer = ref(null)
 const imageElement = ref(null)
 
 // ============ 状态 ============
-const loading = ref(true)
+const loading = ref(false)
 const diagnosing = ref(false)
 const error = ref(null)
 const task = ref(null)
@@ -358,6 +432,10 @@ const confirming = ref(false)
 const exportingPdf = ref(false)
 const previewingPdf = ref(false)
 const aiAnalyzing = ref(false)
+
+// 最近任务列表
+const recentTasks = ref([])
+const recentTasksLoading = ref(false)
 
 // ============ 视图状态 ============
 const zoom = ref(1)           // 缩放比例
@@ -492,20 +570,48 @@ const handleMouseUp = () => {
 
 // ============ 业务方法 ============
 
+// 加载最近任务列表
+const loadRecentTasks = async () => {
+  if (route.params.id) return
+  
+  recentTasksLoading.value = true
+  try {
+    const response = await taskApi.getPage({ current: 1, size: 5 })
+    const data = response?.data || response
+    recentTasks.value = (data?.records || []).slice(0, 5)
+  } catch (e) {
+    console.error('加载最近任务失败:', e)
+    recentTasks.value = []
+  } finally {
+    recentTasksLoading.value = false
+  }
+}
+
+// 跳转到任务队列
+const goToQueue = () => {
+  router.push('/dashboard/queue')
+}
+
+// 跳转到指定任务
+const goToTask = (id) => {
+  router.push(`/dashboard/diagnosis/${id}`)
+}
+
 // 加载任务数据
 const loadTask = async () => {
   console.log('=== 开始加载任务详情 ===')
   console.log('任务ID:', route.params.id)
   
+  const taskId = route.params.id
+  if (!taskId) {
+    loading.value = false
+    return
+  }
+  
   loading.value = true
   error.value = null
   
   try {
-    const taskId = route.params.id
-    if (!taskId) {
-      throw new Error('Task ID is required')
-    }
-    
     console.log('发送任务详情请求...')
     // 恢复真实API调用
     const response = await taskApi.getById(taskId)
@@ -804,12 +910,18 @@ onMounted(() => {
   console.log('=== Diagnosis.vue 组件已挂载 ===')
   console.log('当前路由参数:', route.params)
   console.log('当前路由路径:', route.path)
+  
+  if (!route.params.id) {
+    loadRecentTasks()
+  }
 })
 
 watch(() => route.params.id, (id) => {
   console.log('路由参数变化，新的ID:', id)
   if (id) {
     loadTask()
+  } else {
+    loadRecentTasks()
   }
 }, { immediate: true })
 </script>

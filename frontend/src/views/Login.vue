@@ -247,8 +247,8 @@ const isRegister = ref(false)
 
 // 登录表单数据
 const loginForm = reactive({
-  username: '',
-  password: ''
+  username: 'admin',
+  password: 'admin123'
 })
 
 // 注册表单数据

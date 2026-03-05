@@ -7,6 +7,10 @@ skills/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# 配置文件（包含敏感信息）
+src/main/resources/application-local.yml
+src/main/resources/application-prod.yml
+
 ### IntelliJ IDEA ###
 .idea/modules.xml
 .idea/jarRepositories.xml

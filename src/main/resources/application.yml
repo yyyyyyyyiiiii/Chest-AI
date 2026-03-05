@@ -20,19 +20,19 @@ spring:
   # 数据源配置
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://106.54.226.96:3306/chest_ai?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    password: gGaAoO
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:chest_ai}?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
 
   # Redis 配置
   data:
     redis:
-      host: 106.54.226.96
-      port: 6739
-      password: gGaAoO
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
       database: 0
       timeout: 10000ms
-  
+   
   # Jackson 配置
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
@@ -84,7 +84,7 @@ logging:
 
 # JWT 配置
 jwt:
-  secret: chestai-secret-key-for-jwt-token-generation-changeme-in-production
+  secret: ${JWT_SECRET:chestai-secret-key-for-jwt-token-generation-changeme-in-production}
   expiration: 86400000  # 24小时，单位毫秒
 
 # Sa-Token 配置
@@ -109,27 +109,27 @@ sa-token:
 # 文件存储配置
 storage:
   # 存储类型: tencent(腾讯云COS), aliyun(阿里云OSS), rustfs, local(本地)
-  type: rustfs
+  type: ${STORAGE_TYPE:local}
 
   # 腾讯云 COS 配置
   tencent:
-    access-key: 你的SecretId
-    secret-key: 你的SecretKey
+    access-key: ${TENCENT_ACCESS_KEY:}
+    secret-key: ${TENCENT_SECRET_KEY:}
     region: ap-shanghai
     bucket: yolobishe-1393420218
 
   # 阿里云 OSS 配置
   aliyun:
     endpoint: https://oss-cn-shanghai.aliyuncs.com
-    access-key: 你的AccessKeyId
-    secret-key: 你的AccessKeySecret
+    access-key: ${ALIYUN_ACCESS_KEY:}
+    secret-key: ${ALIYUN_SECRET_KEY:}
     bucket: your-bucket-name
 
   # RustFS 配置
   rustfs:
-    endpoint: http://106.54.226.96:19000
-    access-key: ZfX6nupYTPrLDqAjbBeO
-    secret-key: 2587745896gaoyue
+    endpoint: ${RUSTFS_ENDPOINT:http://localhost:19000}
+    access-key: ${RUSTFS_ACCESS_KEY:}
+    secret-key: ${RUSTFS_SECRET_KEY:}
     bucket: yolo
   
   # 本地存储配置
@@ -138,11 +138,11 @@ storage:
     base-url: http://localhost:8080/api/uploads
 
   remote:
-    url: http://106.54.226.96
+    url: ${REMOTE_URL:http://localhost}
 
 # Coze AI 配置
 coze:
-  api-key: pat_tIzJiwKekZqOG3YRqbZ3InVLYX5avYeHtlEdTaKtzQkTaMfQooZf3kB3kNwASDWY
+  api-key: ${COZE_API_KEY:}
   workflow-id: "7606300253263953954"
   # 工作流API地址
   api-url: https://api.coze.cn/v1/workflow/run
