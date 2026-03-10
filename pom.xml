@@ -102,7 +102,7 @@
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
-            <version>8.5.9</version>
+            <version>8.6.0</version>
         </dependency>
 
         <!-- OpenPDF 用于生成 PDF 报告 -->
